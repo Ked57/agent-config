@@ -36,9 +36,9 @@ to discard the implementation and explore new ideas.
 
 ## Brief
 
-Every member gets the same brief:
+When the user asked for council, every member gets the same brief:
 
-- the user's request, or the brief the calling skill supplies;
+- the user's request;
 - what to review: the diff and the paths it touches, not pasted file contents;
 - read-only: no edits, commits, installs or subagents;
 - report only material findings it can defend from the code, each with location, what
@@ -68,9 +68,11 @@ unrelated cleanup goes to the report as a suggestion, never into the fix list.
 ## Called by another skill
 
 When a skill calls council for one round (as `mockup-hillclimb` does for its judge),
-seat the members as above, give every member that skill's brief and inputs in full, and
-return each member's findings unchanged and labelled with its model. The calling skill
-owns verification, rounds and stopping; skip the Before, Verify, Fix and Re-review steps.
+seat the members as above. Give every member only that skill's brief and inputs, in
+full; that brief replaces the Brief section, so do not add its bullets. Return each
+member's findings unchanged and labelled with its model. The calling skill owns
+verification, rounds and stopping; skip the Before, Brief, Verify, Fix and Re-review
+steps.
 
 ## Report
 
