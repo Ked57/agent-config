@@ -2,9 +2,9 @@
 name: mockup-hillclimb
 description: >-
   Implement a mockup (Figma frame or screenshot) through a judged hill-climb: an
-  implementer subagent builds it, a fresh judge subagent reviews every round against the
-  mockup and the repository's conventions, and you orchestrate until the stop rules end
-  the loop. Use when the user asks to hill-climb, judge-loop, or score a mockup
+  implementer subagent builds it, a fresh council of judges reviews every round against
+  the mockup and the repository's conventions, and you orchestrate until the stop rules
+  end the loop. Use when the user asks to hill-climb, judge-loop, or score a mockup
   implementation.
 ---
 
@@ -18,20 +18,22 @@ an orchestrator that does either stops being independent of the work it scores.
 
 - **Implementer**: one subagent for the whole loop, resumed each round. Start it on model
   {{models.implementer}} unless the user specified otherwise.
-- **Judge**: a fresh subagent every round, never resumed. Start each judge on model
-  {{models.judge}} unless the user specified otherwise.
+- **Judges**: a fresh `council` every round, never resumed. Its members and their models
+  come from `~/.agents/skills/council/SKILL.md`, unless the user named the judges.
 
-A model may come from another provider than yours; use whatever your harness offers to
-start a subagent on it. When the line names more than one harness, use yours. If that
-model reads `unset` and the user named none, or the named model cannot be started, stop
-and say so. A substitute judge changes what the verdicts mean.
+When the implementer line names more than one harness, use yours. If that model reads
+`unset` and the user named none, or the named model cannot be started, stop and say so.
+
+Wait for each subagent's reply before your next step. The loop is one turn: never end it
+while a subagent is working, because a harness running without a user may stop background
+work when your turn ends.
 
 Information stays split for the whole run:
 
 | | Sees | Never sees |
 |---|---|---|
 | Implementer | mockup, inventory, fix lists | verdict counts, round number, stop rules, judge output |
-| Judge | mockup, captures, diff, inventory, scenario script, `JUDGE.md` | earlier rounds, the ledger, any target |
+| Judges | mockup, captures, diff, inventory, scenario script, `JUDGE.md` | earlier rounds, the ledger, any target, each other |
 
 ## 1. Brief
 
@@ -91,11 +93,13 @@ existing components and tokens. Ask it to reply only when the build runs.
 
 1. **Capture.** Run every step of `scenarios.md` in the app with `agent-browser`, after the
    page's fonts have loaded. Keep the captures of this round in their own folder.
-2. **Judge.** Start a fresh judge. Its prompt is: read
-   `~/.agents/skills/mockup-hillclimb/JUDGE.md` and follow it. Give it the mockup images, this round's captures, the branch diff,
-   `inventory.md`, `scenarios.md` and the accepted deviations. Nothing else.
-3. **Record.** Add the judge's findings to `ledger.json` under the round number, then apply
-   the stop rules below.
+2. **Judge.** Call `council` for one round. The brief for every member is: read
+   `~/.agents/skills/mockup-hillclimb/JUDGE.md` and follow it. Give each member the
+   mockup images, this round's captures, the branch diff, `inventory.md`, `scenarios.md`
+   and the accepted deviations. Nothing else.
+3. **Record.** Merge the members' findings by identity (below), keeping the most severe
+   verdict and the members that raised it. Add them to `ledger.json` under the round
+   number with the seated members, then apply the stop rules below.
 4. **Feed back.** Send the implementer the findings that block (below), plus `taste-gap`
    findings raised for the first time this round, `wrong` before `minor`. Send each
    finding's location, observed, expected and fix only. Tell it that every frame and
@@ -129,7 +133,7 @@ Stop at the first rule that fires:
 
 ## Report
 
-Say which rule stopped the loop and after how many rounds, with the blocking count per
-round. List the blocking findings left, the `taste-override` and `taste-nit` suggestions
+Say which rule stopped the loop and after how many rounds, with the blocking count and the
+seated council members per round. List the blocking findings left, the `taste-override` and `taste-nit` suggestions
 deduplicated across rounds, the accepted deviations, and every scenario that could not be
 captured. Done is only claimed under the Done rule.

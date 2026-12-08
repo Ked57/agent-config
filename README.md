@@ -180,8 +180,13 @@ The installer copies every `skills/<name>/` directory that contains a `SKILL.md`
 - `codex-review`, which a Cursor subagent uses to run a read-only Codex
   review of the current branch against `origin/main`
 - `mockup-hillclimb`, which builds a mockup through a loop: an implementer subagent
-  builds, a fresh judge subagent checks each round against the mockup and the
-  repository's conventions, and the main thread stops on fixed rules
+  builds, a fresh `council` judges each round against the mockup and the repository's
+  conventions, and the main thread stops on fixed rules
+- `council`, which runs only when asked: up to three read-only reviewers from different
+  providers at medium effort, findings verified before fixing, and later rounds limited to
+  the members with open findings and the diff since their review. Adapted from
+  [`t3dotgg/tstack` at commit `11e37a7`](https://github.com/t3dotgg/tstack/blob/11e37a7/skills/council/SKILL.md)
+  (MIT, `skills/council/LICENSE.txt`)
 - `agent-browser`, the Apache-2.0 discovery stub from
   [`vercel-labs/agent-browser` at commit `72007a6`](https://github.com/vercel-labs/agent-browser/tree/72007a6788d863611b23bed0b59d0d659c638d8e)
 
@@ -196,7 +201,7 @@ that stub for browser UI. `policy/routing.md` carries the task type → skill ma
 ### Subagent models
 
 A skill names the models its subagents use with placeholders such as
-`{{models.judge}}`. The installer fills them in for each harness when it writes the skill:
+`{{models.council}}`. The installer fills them in for each harness when it writes the skill:
 
 - `models.json` in this repository holds the defaults, keyed by harness (`claude`,
   `codex`, `cursor`) and then by role.

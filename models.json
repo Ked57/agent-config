@@ -1,6 +1,12 @@
 {
   "claude": {
     "implementer": "opus",
-    "judge": "fable"
+    "council": "latest Sol, latest Fable, latest Grok, Gemini Carbon, latest Opus"
+  },
+  "codex": {
+    "council": "latest Sol, latest Fable, latest Grok, Gemini Carbon, latest Opus"
+  },
+  "cursor": {
+    "council": "latest Sol, latest Fable, latest Grok, Gemini Carbon, latest Opus"
   }
 }

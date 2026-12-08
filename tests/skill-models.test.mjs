@@ -22,7 +22,7 @@ function fixture(t) {
   fs.mkdirSync(project);
   for (const folder of ['bin', 'policy', 'skills']) fs.cpSync(path.join(root, folder), path.join(repo, folder), { recursive: true });
   put(path.join(repo, 'skills/placeholder-skill/SKILL.md'), placeholderSkill);
-  put(path.join(repo, 'models.json'), JSON.stringify({ claude: { implementer: 'opus', judge: 'fable' }, codex: { judge: 'gpt-judge' } }));
+  put(path.join(repo, 'models.json'), JSON.stringify({ claude: { implementer: 'opus', judge: 'fable', council: 'sol' }, codex: { judge: 'gpt-judge' } }));
   const run = (...args) => spawnSync(process.execPath, [path.join(repo, 'bin/agent-config.mjs'), ...args], {
     cwd: repo,
     env: { ...process.env, HOME: home, USERPROFILE: home, AGENT_CONFIG_EXTERNAL_PLUGINS: 'skip', CODEX_HOME: path.join(home, '.codex') },
@@ -66,7 +66,7 @@ test('the repository declares every role its skills use', () => {
     const file = path.join(root, 'skills', name, 'SKILL.md');
     if (fs.existsSync(file)) renderModels(fs.readFileSync(file, 'utf8'), ['claude'], models);
   }
-  assert.equal(models.models.claude.judge, 'fable');
+  assert.equal(models.models.claude.council, 'latest Sol, latest Fable, latest Grok, Gemini Carbon, latest Opus');
   assert.equal(models.models.claude.implementer, 'opus');
 });
 
