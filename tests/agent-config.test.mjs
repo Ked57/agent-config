@@ -14,6 +14,7 @@ const cli = path.join(root, 'bin/agent-config.mjs');
 const keptSkills = [
   'agent-browser',
   'codex-review',
+  'council',
   'figma-to-code',
   'fullstack-typescript-mutation',
   'fullstack-typescript-quality',
@@ -253,6 +254,7 @@ test('routing and shared policy resolve without role files', () => {
   assert.match(sharedPolicy, /~\/\.agents\/skills\/manual-qa\/SKILL\.md/);
   assert.match(routing, /Implemented user-facing UI change \(browser page, component, style, native app screen\) → `manual-qa`/);
   assert.match(routing, /merge or pull request whose diff changes user-facing UI → `mr-screenshots`/);
+  assert.match(routing, /only when the user says "council" → `council`/);
   assert.match(routing, /Browser automation → `agent-browser`/);
   assert.match(routing, /TypeScript quality-tooling work → `fullstack-typescript-quality`/);
   assert.doesNotMatch(routing, /## 3\. Topic and evidence/);

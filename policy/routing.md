@@ -33,7 +33,9 @@ declared dependencies.
   frame; `manual-qa` still owns behaviour.
 - Building, restyling, or critiquing component or screen markup and styles → `emil-design-eng`; read it before editing templates or styles. `vue-primevue.md` repeats this step for Vue.
 - Hill-climbing a mockup implementation with a judge loop, when the user asks for it → `mockup-hillclimb`.
-  It runs `figma-to-code` inside its implementer.
+  It runs `figma-to-code` inside its implementer and `council` as its judges.
+- Cross-provider review or feedback, only when the user says "council" → `council`. Never start it unasked;
+  each round costs several subagents.
 - Worst-case data and layout breakage → `break-ui`.
 - New motion → `animate`.
 - Dropped frames or which property to animate → `animation-performance`.
