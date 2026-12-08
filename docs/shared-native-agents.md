@@ -7,17 +7,16 @@ This repository does not ship shared roles or a `harnesses/` tree. Behavior live
 ## Acceptance criteria
 
 - Do not install planner, designer, coder, reviewer, or native harness wrappers.
-- `init --user` and `sync --user` install policy, skills, and one Cursor supervisor:
-  `~/.cursor/agents/codex-review.md`. That file only forwards a review of
-  `origin/main...HEAD` to Codex. Repeated sync is unchanged. Existing policy
-  outside managed blocks is preserved.
+- `init --user` and `sync --user` install policy and skills. Repeated sync is
+  unchanged. Existing policy outside managed blocks is preserved.
 - Validate sources, destinations, and ownership conflicts before any writes.
   Refuse unsafe paths and unmanaged collisions. Validation failure leaves the
   installation unchanged.
 - Remove leftover `~/.agents/agents/` files, dropped policy packs under
   `~/.agents/policy/`, and previously installed native wrappers
-  under `~/.codex/agents/`, `~/.claude/agents/`, and `~/.cursor/agents/` only when
-  previous installer ownership proves they are safe to remove. Preserve unrelated files
+  under `~/.codex/agents/`, `~/.claude/agents/`, and `~/.cursor/agents/` (including the
+  retired `codex-review.md`) only when the lock's installed hash proves they are
+  unchanged. Preserve unrelated files
   and locally modified leftovers.
 - `check --user` fails on missing, changed, or obsolete managed output and passes
   after synchronization. `sync --user --dry-run` previews changes as a diff without

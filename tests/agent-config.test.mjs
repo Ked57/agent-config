@@ -13,7 +13,6 @@ const canonicalTemporaryDirectory = fs.realpathSync(os.tmpdir());
 const cli = path.join(root, 'bin/agent-config.mjs');
 const keptSkills = [
   'agent-browser',
-  'codex-review',
   'council',
   'figma-to-code',
   'fullstack-typescript-mutation',
@@ -119,10 +118,6 @@ test('installs one personal policy across Codex, Claude Code, and Cursor', () =>
     }
   );
   assert.match(fs.readFileSync(path.join(cursorPlugin, 'rules/00-agent-config.mdc'), 'utf8'), /~\/\.agents\/AGENTS\.md/);
-  assert.equal(
-    fs.readFileSync(path.join(home, '.cursor/agents/codex-review.md'), 'utf8'),
-    fs.readFileSync(path.join(root, 'skills/codex-review/cursor-agent.md'), 'utf8')
-  );
   const installedRouting = fs.readFileSync(path.join(home, '.agents/policy/routing.md'), 'utf8');
   assert.match(installedRouting, /## 2\. Skill/);
   assert.match(installedRouting, /TypeScript quality-tooling work → `fullstack-typescript-quality`/);
@@ -442,7 +437,9 @@ test('fullstack-typescript-static bans comments, flake masking, fixed sleeps, an
   const testsSkill = fs.readFileSync(path.join(root, 'skills/fullstack-typescript-tests/SKILL.md'), 'utf8');
   const sharedPolicy = fs.readFileSync(path.join(root, 'policy/shared-policy.md'), 'utf8');
 
-  assert.match(sharedPolicy, /Do not write comments\./);
+  assert.match(sharedPolicy, /Do not write comments that restate the code/);
+  assert.match(sharedPolicy, /match the comment density and style of the surrounding code/);
+  assert.match(sharedPolicy, /installs the `no-comments` lint, write none/);
   assert.match(sharedPolicy, /single-line `\/\/ WARNING: <hazard>`/);
   assert.doesNotMatch(sharedPolicy, /Add comments for non-obvious decisions/);
   assert.match(staticSkill, /the local rule shipped next to this skill, `no-comments\.mjs`/);

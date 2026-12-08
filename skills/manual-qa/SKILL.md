@@ -51,8 +51,7 @@ Done when each required scenario has a recorded `pass`, `fail`, or `blocked` res
 
 Identify the build/environment and give each scenario: steps, expected result, actual
 result, `pass`, `fail`, or `blocked`, and an evidence link or excerpt. For browser UI,
-include React inspection, Web Vitals, profiler, and regression diffs when they apply; state when
-they were skipped. For failures, include impact and reproduction details; for blocked
+include React inspection, Web Vitals, profiler, and regression diffs when they apply. For failures, include impact and reproduction details; for blocked
 cases, name the missing capability/input. List untested paths explicitly. Overall status
 is `pass` when all required scenarios pass, `fail` when a defect is observed, or
 `blocked` when required verification remains unavailable. If no runnable surface applies,

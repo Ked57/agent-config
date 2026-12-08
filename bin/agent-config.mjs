@@ -402,7 +402,6 @@ alwaysApply: true
 Before doing any work, read and follow \`~/.agents/AGENTS.md\`.
 
 Repository-specific instructions take precedence when they conflict. If the file cannot be read, report that before continuing.`;
-const cursorCodexReviewAgent = read(path.join(sourceRoot, 'skills/codex-review/cursor-agent.md'));
 const cursorPluginManifestContents = `${JSON.stringify({
   name: 'agent-config',
   version: '1.0.0',
@@ -412,11 +411,6 @@ const userStandaloneFiles = [
   ...(userScope ? discoverAgents(sourceRoot, userHome) : []),
   { key: 'cursor:plugin-manifest', destination: cursorPluginManifest, contents: cursorPluginManifestContents },
   { key: 'cursor:user-rule', destination: cursorUserRule, contents: cursorUserRuleContents },
-  {
-    key: 'cursor:agent:codex-review.md',
-    destination: path.join(userHome, '.cursor', 'agents', 'codex-review.md'),
-    contents: cursorCodexReviewAgent
-  },
   { key: 'agents:AGENTS.md', destination: userAgentsFile, contents: sharedPolicy },
   ...policyPacks.map(({ name, source }) => ({
     key: `policy:${name}`,
@@ -902,9 +896,8 @@ const planUser = () => {
     const isAgent = /^(?:(codex|claude|cursor):)?agent:/.test(key);
     const isPolicy = /^policy:[a-z][a-z0-9-]*$/.test(key);
     const isSkill = /^(claude:)?skill:/.test(key) || key === 'portable-skill' || key === 'claude:portable-skill';
-    const hasMarker = /^(?:# agent-config:managed|<!-- agent-config:managed -->)$/m.test(before.replace(/\r\n/g, '\n'));
     const hashMatches = previous.version === 2 && sha256(before) === previous.hashes[key];
-    const removable = hashMatches && (isSkill || isPolicy || (isAgent && hasMarker));
+    const removable = hashMatches && (isSkill || isPolicy || isAgent);
     actions.push({ destination, before, contents: removable ? null : before, action: removable ? 'removed' : 'preserved' });
   }
   const lock = {

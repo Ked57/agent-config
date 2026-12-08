@@ -38,8 +38,6 @@ committed.
 
 Procedures live in `~/.agents/skills/<name>/SKILL.md`. Edit the corresponding source
 under `skills/`, then run `node bin/agent-config.mjs sync --user --dry-run` to inspect
-the changes before syncing. The installer also writes one Cursor supervisor,
-`~/.cursor/agents/codex-review.md`, from
-`skills/codex-review/cursor-agent.md`. It runs the Codex review and returns
-the output. See [Cursor subagents](https://cursor.com/docs/subagents) for any other
-native agent you register yourself.
+the changes before syncing. The installer writes no Cursor subagents; see
+[Cursor subagents](https://cursor.com/docs/subagents) for any native agent you
+register yourself.

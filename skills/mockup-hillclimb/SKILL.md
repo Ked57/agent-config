@@ -85,7 +85,9 @@ area has a scenario.
 ## 4. Start the implementer
 
 Brief it with the mockup, `inventory.md` and the accepted deviations. It follows
-`figma-to-code` when the mockup is a Figma frame, then `manual-qa`. Where the mockup is
+`figma-to-code` sections 1–3 when the mockup is a Figma frame. It skips the
+`figma-to-code` comparison and `manual-qa`: each round's captures and judges check the same
+things, and a second pass inside the loop only adds cost. Where the mockup is
 silent it follows the inventory; where the inventory says `none` it uses the repository's
 existing components and tokens. Ask it to reply only when the build runs.
 

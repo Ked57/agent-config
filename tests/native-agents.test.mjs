@@ -38,10 +38,7 @@ test('synchronizes policy without installing shared roles', (t) => {
   for (const file of ['.codex/agents/coder.toml', '.claude/agents/coder.md', '.cursor/agents/coder.md']) {
     assert.ok(!fs.existsSync(path.join(home, file)));
   }
-  assert.equal(
-    fs.readFileSync(path.join(home, '.cursor/agents/codex-review.md'), 'utf8'),
-    fs.readFileSync(path.join(repo, 'skills/codex-review/cursor-agent.md'), 'utf8')
-  );
+  assert.ok(!fs.existsSync(path.join(home, '.cursor/agents/codex-review.md')));
   ok(run('check'));
   const lock = fs.readFileSync(path.join(home, '.agent-config/agent-config.lock.json'), 'utf8');
   assert.match(run('sync').stdout, /created=0 updated=0 removed=0/);
@@ -225,6 +222,16 @@ test('removes unchanged leftover shared-agent files and preserves modified lefto
   ok(run('sync'));
   assert.ok(!fs.existsSync(path.join(home, '.agents/agents/coder.md')));
   assert.equal(fs.readFileSync(path.join(home, '.cursor/agents/custom.md'), 'utf8'), '# User agent');
+  ok(run('check'));
+
+  const retiredCursorAgent = '---\nname: codex-review\n---\n';
+  put(path.join(home, '.cursor/agents/codex-review.md'), retiredCursorAgent);
+  const retired = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
+  retired.managedFiles.push('cursor:agent:codex-review.md');
+  retired.hashes['cursor:agent:codex-review.md'] = hash(retiredCursorAgent);
+  put(lockFile, JSON.stringify(retired, null, 2));
+  ok(run('sync'));
+  assert.ok(!fs.existsSync(path.join(home, '.cursor/agents/codex-review.md')));
   ok(run('check'));
 
   put(path.join(home, '.agents/agents/reviewer.md'), '# Locally modified old agent');
