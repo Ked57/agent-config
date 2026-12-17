@@ -196,6 +196,20 @@ The installer copies every `skills/<name>/` directory that contains a `SKILL.md`
 - `agent-browser`, the Apache-2.0 discovery stub from
   [`vercel-labs/agent-browser` at commit `879d395`](https://github.com/vercel-labs/agent-browser/tree/879d3952f593eb90f813c01e6cb7a11a1cc6262a)
 
+### Returning to work and finishing it
+
+| Ask for | What happens |
+| --- | --- |
+| `catch me up` | `catch-up` gives a read-only briefing and recommends CONTINUE, MODERNIZE, REWORK, DROP or DONE. Works before a PR exists. |
+| `modernize this MR` | `modernize` checks whether the design still fits before rebasing and verifying the change. |
+| `take over this thread` | `takeover` checks the handoff against the code and resumes the original task. |
+| `watch this PR` or `babysit CI` | `babysit-pr` watches read-only or repairs the requested scope on GitHub or GitLab. Continuous monitoring requires a compatible watcher. |
+| `wrap it up` | `wrap-up` finishes verification, publishes the PR/MR and babysits it for a human merge. Ask for a draft or skip babysitting if desired. |
+
+Combine requests such as `catch me up and continue` or `council then wrap it up`.
+These five skills adapt [Theo Browne's tstack at `b4260d8`](https://github.com/t3dotgg/tstack/tree/b4260d887cf22bd26617cdf86847138577d46414/skills)
+under MIT, with a `LICENSE.txt` in each directory. `wrap-up` adapts `full-stop`.
+
 The vendored `agent-browser` skill keeps its original files and a `LICENSE.txt`. The
 pinned upstream inventory and normalized-content hashes are recorded in
 `skills/agent-browser-skills.lock.json`.

@@ -13,6 +13,8 @@ const canonicalTemporaryDirectory = fs.realpathSync(os.tmpdir());
 const cli = path.join(root, 'bin/agent-config.mjs');
 const keptSkills = [
   'agent-browser',
+  'babysit-pr',
+  'catch-up',
   'codex-review',
   'council',
   'figma-to-code',
@@ -22,7 +24,10 @@ const keptSkills = [
   'fullstack-typescript-tests',
   'manual-qa',
   'mockup-hillclimb',
-  'mr-screenshots'
+  'modernize',
+  'mr-screenshots',
+  'takeover',
+  'wrap-up'
 ];
 const agentBrowserSkills = ['agent-browser'];
 const agentBrowserLock = JSON.parse(fs.readFileSync(path.join(root, 'skills/agent-browser-skills.lock.json'), 'utf8'));
@@ -304,6 +309,22 @@ test('initialises a Vue TypeScript workspace and preserves project-owned routing
   assert.throws(() => run(project, 'check'));
   run(project, 'sync');
   run(project, 'check');
+});
+
+test('work lifecycle skills route explicit requests and preserve handoff boundaries', () => {
+  const routing = fs.readFileSync(path.join(root, 'policy/routing.md'), 'utf8');
+  for (const [name, boundary] of [
+    ['catch-up', /Read-only by default/],
+    ['modernize', /--force-with-lease=refs\/heads\/<source>:<recorded-remote-sha>/],
+    ['takeover', /Preserve original commits and authorship/],
+    ['babysit-pr', /Watch or monitor means read-only/],
+    ['wrap-up', /Never merge, enable auto-merge/]
+  ]) {
+    assert.ok(routing.includes('→ `' + name + '`'));
+    const skill = fs.readFileSync(path.join(root, 'skills', name, 'SKILL.md'), 'utf8');
+    assert.ok(skill.startsWith('---\nname: ' + name + '\ndescription: '));
+    assert.match(skill, boundary);
+  }
 });
 
 test('routing and shared policy resolve without role files', () => {

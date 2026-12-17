@@ -51,6 +51,11 @@ declared dependencies.
 - Animations that jump, restart, or ignore clicks when interrupted → `interrupt-ui`.
 - Removing unnecessary or slow animations → `remove-animations`.
 - Working or delegating implementation in poteto-mode (when the user or an orchestrator asks for `poteto-mode` or "poteto") → read `~/.cursor/plugins/local/pstack/skills/poteto-mode/SKILL.md` directly (it sets `disable-model-invocation: true`, so read the file instead of calling the Skill tool, and pass its folder's `worker.md` in subagent kickoffs). `~/.agents/AGENTS.md` and `manual-qa` still take precedence on conflicts, and harnesses without the Cursor team kit skip its Cursor-only commands.
+- Catch up or catch me up on existing work → `catch-up` (read-only briefing).
+- Assess drift, modernize or rebase a branch, PR or MR → `modernize`.
+- Take over existing work from a thread, handoff, branch, issue, PR or MR → `takeover`.
+- Watch, monitor or babysit a PR or MR, its CI or reviews → `babysit-pr`.
+- Wrap up or wrap it up for a coding task → `wrap-up`. Exclude conversation summaries.
 - Codex review of the current branch against `origin/main` → `codex-review`. The parent delegates to the Cursor subagent `codex-review`, which runs Codex.
 
 ## Exit
