@@ -1,7 +1,7 @@
 # agent-config
 
 Public, version-controlled source for portable coding-agent configuration shared by
-Cursor, Claude Code, and Codex.
+Cursor, Claude Code, Codex, Antigravity, and OpenCode.
 
 ## What it provides
 
@@ -10,10 +10,10 @@ Cursor, Claude Code, and Codex.
 - One always-installed pack: `routing.md` (tech and skill routing, then the
   coding/non-coding exit). After implementation, shared policy requires the `manual-qa`
   skill when a user-facing UI changed.
-- Conditional TypeScript, React, Vue + PrimeVue, and DDD domain-module policy packs shared across Cursor, Claude Code, and Codex.
+- Conditional TypeScript, React, Vue + PrimeVue, and DDD domain-module policy packs shared across Cursor, Claude Code, Codex, Antigravity, and OpenCode.
 - Portable skills for deterministic full-stack TypeScript quality tooling, hands-on
   verification, and browser automation.
-- A user installer that gives Cursor, Claude Code, and Codex the same personal policy
+- A user installer that gives Cursor, Claude Code, Codex, Antigravity, and OpenCode the same personal policy
   without changing application repositories.
 - An optional workspace installer that detects npm, pnpm, Yarn, or Bun; creates thin
   client bridges and portable skills; and seeds a project-owned verification routing map.
@@ -31,8 +31,10 @@ This creates or updates:
 ```text
 ~/.agents/AGENTS.md                        portable shared policy (byte copy of policy/shared-policy.md)
 ~/.codex/AGENTS.md                         Codex entrypoint (managed block wrapping the same policy)
+~/.config/opencode/AGENTS.md               OpenCode entrypoint (managed block wrapping the same policy)
 ~/.claude/CLAUDE.md                       Claude bridge to ~/.agents/AGENTS.md
 ~/.cursor/plugins/local/agent-config/     Cursor plugin with an always-on bridge rule
+~/.gemini/config/plugins/agent-config/    Antigravity plugin with an always-on bridge rule and portable skills
 ~/.agents/policy/routing.md               task router, read first for every task
 ~/.agents/policy/<tech-pack>.md           typescript, react, vue-primevue, domain-module
 ~/.agents/skills/<portable-skill>/         includes manual-qa
@@ -41,17 +43,18 @@ This creates or updates:
 ```
 
 The user installer writes every `policy/*.md` pack except `policy/shared-policy.md`,
-which becomes `~/.agents/AGENTS.md` (and the managed block in `~/.codex/AGENTS.md`)
-instead of `~/.agents/policy/shared-policy.md`. `README.md`, `adapters/*/README.md`,
+which becomes `~/.agents/AGENTS.md` (and the managed block in `~/.codex/AGENTS.md` and
+`~/.config/opencode/AGENTS.md`) instead of `~/.agents/policy/shared-policy.md`. `README.md`, `adapters/*/README.md`,
 `docs/`, `cloud-agent-install.md`, and this repository's `AGENTS.md` stay in the
 checkout: they are human docs or tooling-repo guidance, not portable agent policy.
 
-The managed block in `~/.codex/AGENTS.md` carries only the shared policy; every pack
-and skill it points at is a real file under `~/.agents/`, so `~/.agents/...` references
-resolve in every harness. Cursor's always-on rule and Claude's user `CLAUDE.md` both
-point at `~/.agents/AGENTS.md`.
+The managed blocks in `~/.codex/AGENTS.md` and `~/.config/opencode/AGENTS.md` carry only
+the shared policy; every pack and skill they point at is a real file under `~/.agents/`,
+so `~/.agents/...` references resolve in every harness. Cursor's always-on rule,
+Antigravity's local plugin rule, and Claude's user `CLAUDE.md` all point at
+`~/.agents/AGENTS.md`.
 
-Existing Codex and Claude instructions outside the managed blocks are preserved.
+Existing Codex, OpenCode, and Claude instructions outside the managed blocks are preserved.
 Standalone generated files are updated only when the user lock proves ownership, and
 the installer refuses to write through symlinked targets. Restart or reload Cursor after
 the first installation so it discovers the local plugin.
@@ -63,7 +66,7 @@ node bin/agent-config.mjs status --user
 node bin/agent-config.mjs check --user
 ```
 
-`sync --user` then installs the external plugins declared in `bin/external-plugins.mjs` on every harness that plugin supports. Taste Skill and Matt Pocock's skills install as Claude Code and Codex marketplace plugins. Their Cursor copies are moved to `~/.cursor/skills` so they do not sit in the shared skill directory next to those plugins. Emil Kowalski's UI skills have no marketplace plugin, so the selected skills install into `~/.agents/skills` for Cursor and Codex and are mirrored to `~/.claude/skills`. pstack installs as a Claude Code plugin and as a local Cursor plugin; it is not installed for Codex. Already-installed plugin ids and skill names are left in place. `sync --user --dry-run` prints the plugin plan and does not contact the marketplaces. Set `AGENT_CONFIG_EXTERNAL_PLUGINS=skip` to update policy files without installing plugins.
+`sync --user` then installs the external plugins declared in `bin/external-plugins.mjs` on every harness that plugin supports. Taste Skill and Matt Pocock's skills install as Claude Code and Codex marketplace plugins. Their Cursor copies are moved to `~/.cursor/skills` and mirrored to `~/.gemini/config/skills` (Antigravity) and `~/.config/opencode/skills` (OpenCode) so they do not sit in the shared skill directory next to those plugins. Emil Kowalski's UI skills have no marketplace plugin, so the selected skills install into `~/.agents/skills` for Cursor, Codex, and OpenCode and are mirrored to `~/.claude/skills` and `~/.gemini/config/skills`. pstack installs as a Claude Code plugin and as a local Cursor plugin; it is not installed for Codex, Antigravity, or OpenCode. Already-installed plugin ids and skill names are left in place. `sync --user --dry-run` prints the plugin plan and does not contact the marketplaces. Set `AGENT_CONFIG_EXTERNAL_PLUGINS=skip` to update policy files without installing plugins.
 
 The dry run previews file diffs and action counts without changing the installation.
 `check --user` detects missing, modified, and obsolete managed files. Sync removes
@@ -162,7 +165,9 @@ still owns them and the files are unchanged. Locally modified leftovers stay in 
 
 Hands-on verification lives in `skills/manual-qa/`. Client discovery details are
 documented in the [Codex](adapters/codex/README.md),
-[Claude Code](adapters/claude/README.md), and [Cursor](adapters/cursor/README.md) adapters.
+[Claude Code](adapters/claude/README.md), [Cursor](adapters/cursor/README.md),
+[Antigravity](adapters/antigravity/README.md), and [OpenCode](adapters/opencode/README.md)
+adapters.
 
 ## Portable skills
 
@@ -204,17 +209,18 @@ A skill names the models its subagents use with placeholders such as
 `{{models.council}}`. The installer fills them in for each harness when it writes the skill:
 
 - `models.json` in this repository holds the defaults, keyed by harness (`claude`,
-  `codex`, `cursor`) and then by role.
+  `codex`, `cursor`, `antigravity`, `opencode`) and then by role.
 - `~/.agent-config/models.json` overrides them for a user install, with the same shape.
   It is never committed, so each person picks their own models. A role it names must
   exist in `models.json`.
 - Project installs use the repository defaults only, because their files are committed.
 
-The `~/.claude/skills` copy gets the Claude Code model. The `~/.agents/skills` copy is
-what routing loads for every harness, so it names each one when they differ (`` `a` in
-Claude Code, `b` in Codex, `c` in Cursor ``). A role with no model for a harness renders
-as `unset`, and the skill stops for that harness unless the prompt names one. Run
-`sync --user` again after changing either file.
+The `~/.claude/skills` and `~/.gemini/config/plugins/agent-config/skills` copies get
+their harness-specific models. The `~/.agents/skills` copy is what routing loads for
+every harness, so it names each one when they differ (`` `a` in Claude Code, `b` in
+Codex, `c` in Cursor, `d` in Antigravity, `e` in OpenCode ``). A role with no model for
+a harness renders as `unset`, and the skill stops for that harness unless the prompt names
+one. Run `sync --user` again after changing either file.
 
 ## Routing and skills
 
@@ -247,6 +253,11 @@ Codex       ~/.codex/AGENTS.md  [user-policy block; same body as ~/.agents/AGENT
             + AGENTS.md [shared-policy block]  (project install)
 Claude Code ~/.claude/CLAUDE.md  (@-imports ~/.agents/AGENTS.md)
             + CLAUDE.md ─► AGENTS.md [shared-policy block]  (project install)
+Antigravity ~/.gemini/config/plugins/agent-config/rules/AGENTS.md  (local plugin)
+            └─► ~/.agents/AGENTS.md
+            + AGENTS.md [shared-policy block]  (project install)
+OpenCode    ~/.config/opencode/AGENTS.md  [user-policy block; same body as ~/.agents/AGENTS.md]
+            + AGENTS.md [shared-policy block]  (project install)
 
             all ─► "Start here" ─► ~/.agents/policy/routing.md
                                     ├─ non-coding ─► answer with routed packs and skills

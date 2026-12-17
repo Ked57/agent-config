@@ -92,7 +92,7 @@ Rounds: 2
 | --- | --- | --- |
 | GPT Sol | 7/10 | 9/10 |
 | Claude Fable | 8/10 | — |
-| Grok | 6/10 | 9/10 |
+| Gemini Neon | 6/10 | 9/10 |
 ```
 
 Write `—` for a round a member was not asked, and `no score` when it gave none. Never

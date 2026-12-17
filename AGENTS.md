@@ -6,7 +6,7 @@ topic. Changes to `bin/`, `tests/`, `policy/`, or `skills/` are coding tasks: do
 with the routed packs and skills.
 
 This repository is the source of truth for portable configuration shared by Cursor,
-Codex, and Claude Code.
+Codex, Claude Code, Antigravity, and OpenCode.
 
 - Keep portable policy in `policy/` and reusable skills in `skills/`. Cursor bridge
   files must defer to the policy packs installed under `.agents/policy/`; do not

@@ -62,15 +62,15 @@ const skills = (id, harnesses, agent, source, names, placement) => ({
   ...placement
 });
 
-// One install per harness that publishes this pack. pstack has no Codex adapter.
+// One install per harness that publishes this pack. pstack has no Codex, Antigravity, or OpenCode adapter.
 export const externalPlugins = [
   plugin('taste-skill', 'claude', 'Leonxlnx/taste-skill', 'taste-skill', 'taste-skill@taste-skill'),
   plugin('taste-skill', 'codex', 'Leonxlnx/taste-skill', 'taste-skill', 'taste-skill@taste-skill'),
-  skills('taste-skill', ['cursor'], 'cursor', 'Leonxlnx/taste-skill', ['design-taste-frontend'], { relocate: 'cursor' }),
-  skills('emilkowalski-ui', ['cursor', 'claude', 'codex'], 'cursor', 'emilkowalski/skills', emilSkills, { mirror: ['claude'] }),
+  skills('taste-skill', ['cursor', 'antigravity', 'opencode'], 'cursor', 'Leonxlnx/taste-skill', ['design-taste-frontend'], { relocate: 'cursor', mirror: ['antigravity', 'opencode'] }),
+  skills('emilkowalski-ui', ['cursor', 'claude', 'codex', 'antigravity', 'opencode'], 'cursor', 'emilkowalski/skills', emilSkills, { mirror: ['claude', 'antigravity'] }),
   plugin('mattpocock-skills', 'claude', 'mattpocock/skills', 'mattpocock', 'mattpocock-skills@mattpocock'),
   plugin('mattpocock-skills', 'codex', 'mattpocock/skills', 'mattpocock', 'mattpocock-skills@mattpocock'),
-  skills('mattpocock-skills', ['cursor'], 'cursor', 'mattpocock/skills', mattCursorSkills, { relocate: 'cursor' }),
+  skills('mattpocock-skills', ['cursor', 'antigravity', 'opencode'], 'cursor', 'mattpocock/skills', mattCursorSkills, { relocate: 'cursor', mirror: ['antigravity', 'opencode'] }),
   plugin('pstack', 'claude', 'cursor/plugins', 'cursor-plugins', 'pstack@cursor-plugins'),
   {
     id: 'pstack',
@@ -153,18 +153,29 @@ const hasSkill = (directory) => fs.existsSync(path.join(directory, 'SKILL.md'));
 export const agentsSkill = (userHome, name) => path.join(userHome, '.agents', 'skills', name);
 export const cursorSkill = (userHome, name) => path.join(userHome, '.cursor', 'skills', name);
 export const claudeSkill = (userHome, name) => path.join(userHome, '.claude', 'skills', name);
+export const antigravitySkill = (userHome, name) => path.join(userHome, '.gemini', 'config', 'skills', name);
+export const opencodeSkill = (userHome, name, opencodeConfigDir) => path.join(opencodeConfigDir ?? path.join(userHome, '.config', 'opencode'), 'skills', name);
+
+const mirrorDestination = (target, userHome, name, opencodeConfigDir) => {
+  if (target === 'claude') return claudeSkill(userHome, name);
+  if (target === 'antigravity') return antigravitySkill(userHome, name);
+  if (target === 'opencode') return opencodeSkill(userHome, name, opencodeConfigDir);
+  throw new Error(`Unknown skill mirror target: ${target}`);
+};
 
 export const missingSkillCopies = (entry, userHome) => entry.skills.filter((name) => {
   if (entry.relocate === 'cursor') return !hasSkill(cursorSkill(userHome, name)) && !hasSkill(agentsSkill(userHome, name));
   return !hasSkill(agentsSkill(userHome, name));
 });
 
-// Cursor has no marketplace for Taste Skill or Matt Pocock, and the skills CLI
-// writes those into the shared ~/.agents/skills directory that Codex also reads.
-// Move those copies into ~/.cursor/skills so the Claude and Codex plugins stay
-// the only copy on those harnesses. Emil has no plugin, so the shared copy is
-// the Codex and Cursor install, mirrored into Claude's skill directory.
-export const placeInstalledSkills = (entry, userHome) => {
+// Cursor, Antigravity, and OpenCode have no marketplace for Taste Skill or Matt Pocock,
+// and the skills CLI writes those into the shared ~/.agents/skills directory that Codex
+// also reads. Move those copies into ~/.cursor/skills and mirror them to Antigravity and
+// OpenCode so the Claude and Codex plugins stay the only copy on those harnesses. Emil
+// has no plugin, so the shared copy serves Codex, Cursor, and OpenCode, mirrored into
+// Claude's and Antigravity's skill directories.
+export const placeInstalledSkills = (entry, userHome, opencodeConfigDir) => {
+  let changed = false;
   if (entry.relocate === 'cursor') {
     for (const name of entry.skills) {
       const source = agentsSkill(userHome, name);
@@ -173,17 +184,21 @@ export const placeInstalledSkills = (entry, userHome) => {
       fs.rmSync(destination, { recursive: true, force: true });
       fs.mkdirSync(path.dirname(destination), { recursive: true });
       fs.renameSync(source, destination);
+      changed = true;
     }
   }
-  if (entry.mirror?.includes('claude')) {
+  for (const target of entry.mirror ?? []) {
     for (const name of entry.skills) {
-      const source = agentsSkill(userHome, name);
+      const source = entry.relocate === 'cursor' ? cursorSkill(userHome, name) : agentsSkill(userHome, name);
       if (!hasSkill(source)) continue;
-      const destination = claudeSkill(userHome, name);
+      const destination = mirrorDestination(target, userHome, name, opencodeConfigDir);
+      if (!hasSkill(destination)) changed = true;
       fs.rmSync(destination, { recursive: true, force: true });
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
       fs.cpSync(source, destination, { recursive: true });
     }
   }
+  return changed;
 };
 
 export const cursorPluginCache = (userHome) => path.join(userHome, '.agent-config', 'sources', 'cursor-plugins');
@@ -196,7 +211,7 @@ export const publishCursorLocalPlugin = (userHome) => {
   fs.cpSync(source, destination, { recursive: true });
 };
 
-export const installExternalPlugins = ({ userHome, dryRun = false, env = process.env, run }) => {
+export const installExternalPlugins = ({ userHome, opencodeConfigDir, dryRun = false, env = process.env, run }) => {
   if (env.AGENT_CONFIG_EXTERNAL_PLUGINS === 'skip') return [];
   const lines = [];
   for (const entry of externalPlugins) {
@@ -212,10 +227,9 @@ export const installExternalPlugins = ({ userHome, dryRun = false, env = process
       const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
       if (output.includes('Invalid agents:')) throw new Error(`${label} rejected an agent name:\n${output}`);
     }
-    const relocated = entry.relocate === 'cursor' && entry.skills.some((name) => hasSkill(agentsSkill(userHome, name)));
-    if (entry.kind === 'skills') placeInstalledSkills(entry, userHome);
+    const placed = entry.kind === 'skills' ? placeInstalledSkills(entry, userHome, opencodeConfigDir) : false;
     if (entry.kind === 'cursor-local') publishCursorLocalPlugin(userHome);
-    lines.push(`${commands.length || relocated ? 'installed' : 'present'} ${label}`);
+    lines.push(`${commands.length || placed ? 'installed' : 'present'} ${label}`);
   }
   return lines;
 };

@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const harnessNames = { claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor' };
+export const harnessNames = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  cursor: 'Cursor',
+  antigravity: 'Antigravity',
+  opencode: 'OpenCode'
+};
 const placeholder = /\{\{models\.([a-z][a-z0-9-]*)\}\}/g;
 const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 

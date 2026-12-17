@@ -282,7 +282,7 @@ async function removePlugin({ src, home, env, id }) {
       for (const name of entry.skills) {
         // A skill this repository installs itself is not the plugin's to remove.
         if (fs.existsSync(path.join(src, 'skills', name))) continue;
-        for (const root of ['.claude/skills', '.agents/skills', '.cursor/skills']) removeTree(path.join(home, root, name), path.join(home, root));
+        for (const root of ['.claude/skills', '.agents/skills', '.cursor/skills', '.gemini/config/skills', '.config/opencode/skills']) removeTree(path.join(home, root, name), path.join(home, root));
         removed.skills.push(name);
       }
     } else if (entry.kind === 'cursor-local') {

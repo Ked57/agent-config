@@ -27,7 +27,9 @@ declared dependencies.
 - `fullstack-typescript-quality` loads `fullstack-typescript-static`, `fullstack-typescript-tests`, and `fullstack-typescript-mutation`; those children own their gates.
 - Public page or app screen that needs a designed look and has no provided design to match → `design-taste-frontend`.
   Claude invokes the `taste-skill:design-taste-frontend` skill, Codex uses the taste-skill plugin, Cursor reads
-  `~/.cursor/skills/design-taste-frontend/SKILL.md`. With a mockup or Figma frame, match that design instead.
+  `~/.cursor/skills/design-taste-frontend/SKILL.md`, Antigravity reads
+  `~/.gemini/config/skills/design-taste-frontend/SKILL.md`, and OpenCode reads
+  `~/.config/opencode/skills/design-taste-frontend/SKILL.md`. With a mockup or Figma frame, match that design instead.
 - Building or changing UI from a Figma link or frame → `figma-to-code`; read it before fetching the design, and
   name it in the brief of any delegate that builds the UI. It owns extraction and the comparison with the
   frame; `manual-qa` still owns behaviour.
