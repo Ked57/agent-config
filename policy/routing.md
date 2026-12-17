@@ -45,6 +45,12 @@ declared dependencies.
 - Places that should move → `find-animation-opportunities`.
 - Motion audit and a fix plan → `improve-animations`.
 - Review of animation code → `review-animations`.
+- Layout shift, CLS, or jumpy content on load or interaction → `fix-layout-shift`.
+- Coordinating several elements that animate together (staggers, sequences, hero entrances) → `choreograph`.
+- Drag, swipe, sheet, fling, or pull-to-refresh gestures → `gestures`.
+- Animations that jump, restart, or ignore clicks when interrupted → `interrupt-ui`.
+- Removing unnecessary or slow animations → `remove-animations`.
+- Working or delegating implementation in poteto-mode (when the user or an orchestrator asks for `poteto-mode` or "poteto") → read `~/.cursor/plugins/local/pstack/skills/poteto-mode/SKILL.md` directly (it sets `disable-model-invocation: true`, so read the file instead of calling the Skill tool, and pass its folder's `worker.md` in subagent kickoffs). `~/.agents/AGENTS.md` and `manual-qa` still take precedence on conflicts, and harnesses without the Cursor team kit skip its Cursor-only commands.
 - Codex review of the current branch against `origin/main` → `codex-review`. The parent delegates to the Cursor subagent `codex-review`, which runs Codex.
 
 ## Exit

@@ -387,7 +387,7 @@ test('ships only the kept portable skills', () => {
 test('locks the vendored agent-browser discovery skill and license to its upstream commit', () => {
   assert.equal(agentBrowserLock.version, 1);
   assert.equal(agentBrowserLock.source, 'https://github.com/vercel-labs/agent-browser');
-  assert.equal(agentBrowserLock.commit, '72007a6788d863611b23bed0b59d0d659c638d8e');
+  assert.equal(agentBrowserLock.commit, '879d395ebe80cb7f81d4725341d76e478bbc7844');
   assert.equal(agentBrowserLock.license.sourcePath, 'LICENSE');
   assert.equal(agentBrowserLock.license.installedAs, 'LICENSE.txt');
   assert.deepEqual(Object.keys(agentBrowserLock.skills).sort(), agentBrowserSkills);
@@ -431,19 +431,25 @@ test('routing registers every kept skill', () => {
   const skillsSection = routing.split('## 2. Skills')[1].split(/^## /m)[0];
   const skillNames = fs.readdirSync(path.join(root, 'skills'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
-  const externalUiSkills = [
+  const externalSkills = [
     'animation-performance',
     'animation-vocabulary',
     'animate',
     'break-ui',
+    'choreograph',
     'design-taste-frontend',
     'emil-design-eng',
     'find-animation-opportunities',
+    'fix-layout-shift',
+    'gestures',
     'improve-animations',
+    'interrupt-ui',
+    'poteto-mode',
+    'remove-animations',
     'review-animations'
   ];
   const registered = new Set([...skillsSection.matchAll(/`([a-z][a-z0-9-]+)`/g)].map((match) => match[1]));
-  assert.deepEqual([...registered].sort(), [...skillNames, ...externalUiSkills].sort());
+  assert.deepEqual([...registered].sort(), [...skillNames, ...externalSkills].sort());
   for (const name of skillNames) {
     const skill = fs.readFileSync(path.join(root, 'skills', name, 'SKILL.md'), 'utf8');
     const metadataPath = path.join(root, 'skills', name, 'agents/openai.yaml');

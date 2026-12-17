@@ -17,6 +17,7 @@ const positional = [];
 let projectArgument;
 let userScope = false;
 let dryRun = false;
+let updatePlugins = false;
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
   if (arg === '--project') {
@@ -33,6 +34,8 @@ for (let index = 0; index < args.length; index += 1) {
     index += 1;
   } else if (arg === '--dry-run') {
     dryRun = true;
+  } else if (arg === '--update') {
+    updatePlugins = true;
   } else if (arg === '--user') {
     if (userScope) {
       console.error(`--user may only be provided once.\n${usage}`);
@@ -60,6 +63,10 @@ const command = positional[0] ?? 'help';
 const projectRoot = path.resolve(projectArgument ?? process.cwd());
 if (dryRun && (!userScope || !['init', 'sync'].includes(command))) {
   console.error('--dry-run requires init or sync --user');
+  process.exit(1);
+}
+if (updatePlugins && (!userScope || !['init', 'sync'].includes(command))) {
+  console.error('--update requires init or sync --user');
   process.exit(1);
 }
 
@@ -977,7 +984,7 @@ const showUserActions = (actions, preview = false) => {
   console.log(['created', 'updated', 'removed', 'unchanged', 'preserved'].map((action) => `${action}=${actions.filter((item) => item.action === action).length}`).join(' '));
 };
 const runExternalCommand = (command, args) => {
-  const result = spawnSync(command, args, { encoding: 'utf8', env: process.env });
+  const result = spawnSync(command, args, { encoding: 'utf8', env: process.env, stdio: ['ignore', 'pipe', 'pipe'] });
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error(`${command} ${args.join(' ')} failed:\n${result.stderr || result.stdout || `exit ${result.status}`}`);
@@ -992,7 +999,7 @@ const installUser = () => {
     else if (action === 'removed') operations.remove(destination);
   }
   showUserActions(actions, dryRun);
-  for (const line of installExternalPlugins({ userHome, opencodeConfigDir: configuredOpencodeHome, dryRun, run: runExternalCommand })) console.log(line);
+  for (const line of installExternalPlugins({ userHome, opencodeConfigDir: configuredOpencodeHome, dryRun, update: updatePlugins, run: runExternalCommand })) console.log(line);
 };
 const statusUser = () => {
   console.log(`User home: ${userHome}\nCodex home: ${configuredCodexHome}\nOpenCode config: ${configuredOpencodeHome}`);

@@ -9,7 +9,12 @@ const emilSkills = [
   'animation-vocabulary',
   'find-animation-opportunities',
   'improve-animations',
-  'review-animations'
+  'review-animations',
+  'fix-layout-shift',
+  'choreograph',
+  'gestures',
+  'interrupt-ui',
+  'remove-animations'
 ];
 
 const mattCursorSkills = [
@@ -87,12 +92,17 @@ export const formatPlugin = (entry) => {
   return `plugin ${entry.id} ${entry.harness} local ${entry.directory}`;
 };
 
-export const commandsFor = (entry, state) => {
+export const commandsFor = (entry, state, { update = false } = {}) => {
   if (entry.kind === 'plugin') {
     const commands = [];
     if (!state.marketplaces.includes(entry.marketplaceName)) {
       const args = ['plugin', 'marketplace', 'add', entry.marketplace];
       if (entry.bin === 'claude') args.push('--scope', 'user');
+      commands.push([entry.bin, args]);
+    } else if (update) {
+      const args = entry.bin === 'claude'
+        ? ['plugin', 'marketplace', 'update', entry.marketplaceName]
+        : ['plugin', 'marketplace', 'upgrade', entry.marketplaceName];
       commands.push([entry.bin, args]);
     }
     if (!state.plugins.includes(entry.plugin)) {
@@ -100,12 +110,18 @@ export const commandsFor = (entry, state) => {
         ? ['plugin', 'install', entry.plugin, '--scope', 'user', '-y']
         : ['plugin', 'add', entry.plugin];
       commands.push([entry.bin, args]);
+    } else if (update) {
+      const args = entry.bin === 'claude'
+        ? ['plugin', 'update', entry.plugin, '--scope', 'user', '-y']
+        : ['plugin', 'add', entry.plugin];
+      commands.push([entry.bin, args]);
     }
     return commands;
   }
   if (entry.kind === 'skills') {
-    if (!state.missing.length) return [];
-    return [['npx', ['--yes', 'skills@latest', 'add', entry.package, '-g', '-a', entry.agent, '-y', '--copy', ...state.missing.flatMap((name) => ['-s', name])]]];
+    const names = update ? entry.skills : state.missing;
+    if (!names.length) return [];
+    return [['npx', ['--yes', 'skills@latest', 'add', entry.package, '-g', '-a', entry.agent, '-y', '--copy', ...names.flatMap((name) => ['-s', name])]]];
   }
   const cache = state.cache;
   if (!state.cacheExists) {
@@ -211,17 +227,17 @@ export const publishCursorLocalPlugin = (userHome) => {
   fs.cpSync(source, destination, { recursive: true });
 };
 
-export const installExternalPlugins = ({ userHome, opencodeConfigDir, dryRun = false, env = process.env, run }) => {
+export const installExternalPlugins = ({ userHome, opencodeConfigDir, dryRun = false, update = false, env = process.env, run }) => {
   if (env.AGENT_CONFIG_EXTERNAL_PLUGINS === 'skip') return [];
   const lines = [];
   for (const entry of externalPlugins) {
     const label = formatPlugin(entry);
     if (dryRun) {
-      lines.push(`planned ${label}`);
+      lines.push(`${update ? 'planned-update' : 'planned'} ${label}`);
       continue;
     }
     const state = pluginState(entry, userHome, run);
-    const commands = commandsFor(entry, state);
+    const commands = commandsFor(entry, state, { update });
     for (const [command, args] of commands) {
       const result = run(command, args);
       const output = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
@@ -229,7 +245,7 @@ export const installExternalPlugins = ({ userHome, opencodeConfigDir, dryRun = f
     }
     const placed = entry.kind === 'skills' ? placeInstalledSkills(entry, userHome, opencodeConfigDir) : false;
     if (entry.kind === 'cursor-local') publishCursorLocalPlugin(userHome);
-    lines.push(`${commands.length || placed ? 'installed' : 'present'} ${label}`);
+    lines.push(`${commands.length || placed ? (update ? 'updated' : 'installed') : 'present'} ${label}`);
   }
   return lines;
 };

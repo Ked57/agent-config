@@ -61,12 +61,13 @@ the first installation so it discovers the local plugin.
 
 ```sh
 node bin/agent-config.mjs sync --user
+node bin/agent-config.mjs sync --user --update
 node bin/agent-config.mjs sync --user --dry-run
 node bin/agent-config.mjs status --user
 node bin/agent-config.mjs check --user
 ```
 
-`sync --user` then installs the external plugins declared in `bin/external-plugins.mjs` on every harness that plugin supports. Taste Skill and Matt Pocock's skills install as Claude Code and Codex marketplace plugins. Their Cursor copies are moved to `~/.cursor/skills` and mirrored to `~/.gemini/config/skills` (Antigravity) and `~/.config/opencode/skills` (OpenCode) so they do not sit in the shared skill directory next to those plugins. Emil Kowalski's UI skills have no marketplace plugin, so the selected skills install into `~/.agents/skills` for Cursor, Codex, and OpenCode and are mirrored to `~/.claude/skills` and `~/.gemini/config/skills`. pstack installs as a Claude Code plugin and as a local Cursor plugin; it is not installed for Codex, Antigravity, or OpenCode. Already-installed plugin ids and skill names are left in place. `sync --user --dry-run` prints the plugin plan and does not contact the marketplaces. Set `AGENT_CONFIG_EXTERNAL_PLUGINS=skip` to update policy files without installing plugins.
+`sync --user` then installs the external plugins declared in `bin/external-plugins.mjs` on every harness that plugin supports. Taste Skill and Matt Pocock's skills install as Claude Code and Codex marketplace plugins. Their Cursor copies are moved to `~/.cursor/skills` and mirrored to `~/.gemini/config/skills` (Antigravity) and `~/.config/opencode/skills` (OpenCode) so they do not sit in the shared skill directory next to those plugins. Emil Kowalski's UI skills have no marketplace plugin, so the selected skills install into `~/.agents/skills` for Cursor, Codex, and OpenCode and are mirrored to `~/.claude/skills` and `~/.gemini/config/skills`. pstack installs as a Claude Code plugin and as a local Cursor plugin; it is not installed as a native plugin for Codex, Antigravity, or OpenCode, though `policy/routing.md` routes `poteto-mode` directly to `~/.cursor/plugins/local/pstack/skills/poteto-mode/SKILL.md` so any harness or orchestrator can read it when asked. Already-installed plugin ids and skill names are left in place; pass `--update` (`sync --user --update`) to refresh marketplaces, plugins, and external skills to upstream `HEAD`. `sync --user --dry-run` prints the plugin plan and does not contact the marketplaces. Set `AGENT_CONFIG_EXTERNAL_PLUGINS=skip` to update policy files without installing plugins.
 
 The dry run previews file diffs and action counts without changing the installation.
 `check --user` detects missing, modified, and obsolete managed files. Sync removes
@@ -193,7 +194,7 @@ The installer copies every `skills/<name>/` directory that contains a `SKILL.md`
   [`t3dotgg/tstack` at commit `11e37a7`](https://github.com/t3dotgg/tstack/blob/11e37a7/skills/council/SKILL.md)
   (MIT, `skills/council/LICENSE.txt`)
 - `agent-browser`, the Apache-2.0 discovery stub from
-  [`vercel-labs/agent-browser` at commit `72007a6`](https://github.com/vercel-labs/agent-browser/tree/72007a6788d863611b23bed0b59d0d659c638d8e)
+  [`vercel-labs/agent-browser` at commit `879d395`](https://github.com/vercel-labs/agent-browser/tree/879d3952f593eb90f813c01e6cb7a11a1cc6262a)
 
 The vendored `agent-browser` skill keeps its original files and a `LICENSE.txt`. The
 pinned upstream inventory and normalized-content hashes are recorded in
@@ -232,7 +233,8 @@ Two layers, each a single source of truth, installed for every user and workspac
   is the only place that exit is stated. UI work also routes to the installed Taste and
   Emil skills: `design-taste-frontend`, `emil-design-eng`, `break-ui`, `animate`,
   `animation-performance`, `animation-vocabulary`, `find-animation-opportunities`,
-  `improve-animations`, and `review-animations`. Their bodies stay with the external
+  `improve-animations`, `review-animations`, `fix-layout-shift`, `choreograph`,
+  `gestures`, `interrupt-ui`, and `remove-animations`. Their bodies stay with the external
   installer in `bin/external-plugins.mjs`.
 - `policy/shared-policy.md` — the completion contract. After implementation, when a
   user-facing UI changed, read and run `manual-qa`. Backend, API, CLI, library, and
