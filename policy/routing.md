@@ -19,6 +19,7 @@ declared dependencies.
 
 - Unclear target → inspect context and ask the minimum blocking question.
 - TypeScript quality-tooling work → `fullstack-typescript-quality`.
+- Explicit formal verification or changes to behaviour covered by an existing formal model → `formal-verification`.
 - Implemented user-facing UI change (browser page, component, style, native app screen) → `manual-qa`.
   Not for backend, API, CLI, library, or documentation work unless the user asks for manual QA.
 - Opening or updating a merge or pull request whose diff changes user-facing UI → `mr-screenshots`.

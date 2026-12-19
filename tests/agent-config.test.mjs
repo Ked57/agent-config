@@ -18,6 +18,7 @@ const keptSkills = [
   'codex-review',
   'council',
   'figma-to-code',
+  'formal-verification',
   'fullstack-typescript-mutation',
   'fullstack-typescript-quality',
   'fullstack-typescript-static',

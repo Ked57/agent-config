@@ -65,6 +65,12 @@
       "wrong": "a repeated event gets 409",
       "violates": "should still get a 2xx response so the provider stops retrying",
       "expect": "killed"
+    },
+    {
+      "file": "m6-record-before-credit.patch",
+      "wrong": "commits the event id before updating credits, so a failed update permanently suppresses the payment on retry",
+      "violates": "idempotent on the event id",
+      "expect": "killed"
     }
   ]
 }

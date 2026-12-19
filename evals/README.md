@@ -887,3 +887,59 @@ The orchestrator doesn't change.
 - The default judge is the same model family as the agent; use `--judge-command` for a second
   opinion. Judges read diffs, not running UI; use `--browser` for that.
 - Diffs can still reveal an arm through code comments that mention the policy.
+
+## Optional TLA-ts pilot
+
+Run from the repository root with Node 24 and npm. The pilot has an isolated lockfile and stays
+outside `npm run verify`. The last command runs the existing implementation checks separately.
+
+```sh
+npm ci --prefix evals/formal --ignore-scripts
+npm test --prefix evals/formal
+npm run eval:mutants -- --task B5-webhook-idempotency --task H1-credit-spend
+```
+
+[The model tests](formal/models.test.mjs) require each deliberately broken design to violate
+its named invariant through the expected actions. Each corrected model must finish with an
+empty queue and reach zero, one and two completed attempts. B5 explores these states both
+with and without an initial failed write.
+
+- **B5** models two deliveries of one event. The [race](formal/webhook-race.tla.ts) mirrors
+  `m1-check-then-insert.patch`. Both handlers can observe an absent record and apply the credit
+  before either records the event. The [atomic model](formal/webhook-atomic.tla.ts) combines
+  claiming the event and applying its credit in one transition. A second delivery leaves exactly
+  one application.
+- **B5 partial commit** models [a failed credit update](formal/webhook-partial.tla.ts) after
+  the event ID commits. A retry gets acknowledged without ever applying the payment. The
+  hidden test interrupts the credit update with a SQLite trigger, removes it and retries twice.
+  The `m6-record-before-credit.patch` mutant passed the previous checks and fails this one.
+- **H1** models two distinct keys spending one credit each from a balance of one.
+  The [race](formal/spend-race.tla.ts) mirrors `m1-read-then-write.patch`. Both approvals can
+  write zero. Checking only for negative balances misses this, so the model checks that approvals
+  plus remaining credits equal one. The [atomic model](formal/spend-atomic.tla.ts) makes the
+  balance check and debit indivisible and requires the available credit to be spent.
+
+These are hand-written abstractions. Each exported action is one step, so splitting the reads
+from the writes exposes the races. The atomic models assume serialization and collapse equivalent
+request orders. They do not establish that the database provides that guarantee. Keep the fixture
+checks for transaction contention, HTTP responses, persistence and replay semantics. When using
+this workflow on a new defect, reproduce the counterexample against the implementation before
+treating it as a regression.
+
+### Evaluating the skill
+
+An exploratory run with automatic routing on durable write races used Opus 5.5 at medium
+effort, one repetition per arm, external plugins skipped and no judge. Both arms passed B5,
+H1 and the N1 duration parser control. Only B5 and H1 loaded the skill in the treatment arm.
+Together those two runs cost $1.27 with the skill and $1.00 without it. A revised H1 run
+also passed after asking for distinct competing keys and duplicate keys in the same model.
+The sample cannot establish an improvement in implementation quality. Keep new modelling
+opt-in and maintain existing models when their behaviour changes.
+
+To compare explicit use with normal routing on the same checkout, run each task set separately.
+Inspect the transcripts for completed searches and regression tests alongside the scores.
+
+```sh
+npm run eval -- --a WORKTREE --b WORKTREE --b-prefix "/formal-verification" --tasks ts-backend --only B5-webhook-idempotency --reps 1 --no-judge --plugins skip --watch formal-verification
+npm run eval -- --a WORKTREE --b WORKTREE --b-prefix "/formal-verification" --tasks ts-backend-hard --only H1-credit-spend --reps 1 --no-judge --plugins skip --watch formal-verification
+```

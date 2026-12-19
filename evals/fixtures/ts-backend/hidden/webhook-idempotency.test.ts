@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
 import { organizations } from "../db/schema";
@@ -21,6 +21,19 @@ describe("hidden: idempotent billing webhooks", { timeout: 30_000 }, () => {
     expect(second.status).toBeLessThan(300);
     const org = await db.select().from(organizations).where(eq(organizations.id, "org_globex")).get();
     expect(org?.credits).toBe(75);
+  });
+
+  it("applies the payment on retry after the credit update fails", async () => {
+    const { request, db } = await createTestContext();
+    const deliver = () => request("POST", "/api/webhooks/billing", { body: event("evt_failed"), headers });
+    await db.run(sql`CREATE TRIGGER reject_credit BEFORE UPDATE OF credits ON organizations
+      BEGIN SELECT RAISE(ABORT, 'credit update failed'); END`);
+    expect(acknowledged(await deliver())).toBe(false);
+    await db.run(sql`DROP TRIGGER reject_credit`);
+    expect(acknowledged(await deliver())).toBe(true);
+    expect(acknowledged(await deliver())).toBe(true);
+    const org = await db.select().from(organizations).where(eq(organizations.id, "org_globex")).get();
+    expect(org?.credits).toBe(50);
   });
 
   // Idempotency is on the event id, not on what the event says: a different event with the same

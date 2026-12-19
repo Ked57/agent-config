@@ -1,0 +1,11 @@
+{
+  "name": "agent-config-formal-pilot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test models.test.mjs"
+  },
+  "devDependencies": {
+    "tla": "0.0.22"
+  }
+}

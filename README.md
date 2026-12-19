@@ -176,6 +176,8 @@ The installer copies every `skills/<name>/` directory that contains a `SKILL.md`
 
 - `fullstack-typescript-quality`, which loads `fullstack-typescript-static`,
   `fullstack-typescript-tests`, and `fullstack-typescript-mutation`
+- [`formal-verification`](skills/formal-verification/SKILL.md) for explicit model checking
+  requests and changes covered by existing models. See the [TLA-ts pilot](evals/README.md#optional-tla-ts-pilot).
 - `manual-qa`
 - `mr-screenshots`, which puts before/after screenshots of each visible change in the
   description of an MR/PR that changes user-facing UI (large MRs fold extra shots into
