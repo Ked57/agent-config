@@ -67,6 +67,14 @@ node bin/agent-config.mjs status --user
 node bin/agent-config.mjs check --user
 ```
 
+With `rtk` on your PATH, both `init --user` and `sync --user` run RTK's global setup
+for Claude Code, Codex, and OpenCode. This restores missing shell hooks, instruction
+references, and the OpenCode plugin. RTK writes to `~/.config/opencode/plugins/rtk.ts`.
+For a custom OpenCode directory, sync also copies the plugin there if missing.
+Restart the clients after setup and approve the Codex hook if prompted. If RTK is
+unavailable, sync reports the skip and continues. `AGENT_CONFIG_EXTERNAL_PLUGINS=skip`
+also skips RTK setup.
+
 `sync --user` then installs the external plugins declared in `bin/external-plugins.mjs` on every harness that plugin supports. Taste Skill and Matt Pocock's skills install as Claude Code and Codex marketplace plugins. Their Cursor copies are moved to `~/.cursor/skills` and mirrored to `~/.gemini/config/skills` (Antigravity) and `~/.config/opencode/skills` (OpenCode) so they do not sit in the shared skill directory next to those plugins. Emil Kowalski's UI skills have no marketplace plugin, so the selected skills install into `~/.agents/skills` for Cursor, Codex, and OpenCode and are mirrored to `~/.claude/skills` and `~/.gemini/config/skills`. pstack installs as a Claude Code plugin and as a local Cursor plugin; it is not installed as a native plugin for Codex, Antigravity, or OpenCode, though `policy/routing.md` routes `poteto-mode` directly to `~/.cursor/plugins/local/pstack/skills/poteto-mode/SKILL.md` so any harness or orchestrator can read it when asked. Already-installed plugin ids and skill names are left in place; pass `--update` (`sync --user --update`) to refresh marketplaces, plugins, and external skills to upstream `HEAD`. `sync --user --dry-run` prints the plugin plan and does not contact the marketplaces. Set `AGENT_CONFIG_EXTERNAL_PLUGINS=skip` to update policy files without installing plugins.
 
 The dry run previews file diffs and action counts without changing the installation.
