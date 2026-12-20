@@ -57,7 +57,6 @@ declared dependencies.
 - Take over existing work from a thread, handoff, branch, issue, PR or MR → `takeover`.
 - Watch, monitor or babysit a PR or MR, its CI or reviews → `babysit-pr`.
 - Wrap up or wrap it up for a coding task → `wrap-up`. Exclude conversation summaries.
-- Codex review of the current branch against `origin/main` → `codex-review`. The parent delegates to the Cursor subagent `codex-review`, which runs Codex.
 
 ## Exit
 
