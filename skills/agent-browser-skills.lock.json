@@ -1,7 +1,7 @@
 {
   "version": 1,
   "source": "https://github.com/vercel-labs/agent-browser",
-  "commit": "72007a6788d863611b23bed0b59d0d659c638d8e",
+  "commit": "879d395ebe80cb7f81d4725341d76e478bbc7844",
   "license": {
     "sourcePath": "LICENSE",
     "installedAs": "LICENSE.txt",
@@ -11,7 +11,7 @@
     "agent-browser": {
       "upstreamPath": "skills/agent-browser",
       "files": {
-        "SKILL.md": "3a7520e64de2dfaa516b6721c001e84e06e3c06a187b82af029ae721540ebfac"
+        "SKILL.md": "7d46deeb0101e84f8d70fd2e5cd18e3b6017edfb973607ff23e95e22c92ce73e"
       }
     }
   }

@@ -20,6 +20,8 @@ function fixture(t) {
   const run = (command, extra = [], environment = {}) => {
     const env = { ...process.env, HOME: home, USERPROFILE: home, AGENT_CONFIG_EXTERNAL_PLUGINS: 'skip', ...environment };
     if (!('CODEX_HOME' in environment)) delete env.CODEX_HOME;
+    if (!('OPENCODE_CONFIG_DIR' in environment)) delete env.OPENCODE_CONFIG_DIR;
+    if (!('XDG_CONFIG_HOME' in environment)) delete env.XDG_CONFIG_HOME;
     return spawnSync(process.execPath, [path.join(repo, 'bin/agent-config.mjs'), command, '--user', ...extra], {
       env,
       encoding: 'utf8',
@@ -56,7 +58,8 @@ test('sync removes unchanged obsolete skill files and preserves local edits', (t
   put(path.join(repo, 'skills/retained/SKILL.md'), '---\nname: retained\ndescription: Fixture\n---\nRetained skill\n');
   put(path.join(repo, 'skills/retained/removed.md'), 'Removed support file\n');
   ok(run('init'));
-  for (const client of ['.agents', '.claude']) {
+  const skillClients = ['.agents', '.claude', '.gemini/config/plugins/agent-config'];
+  for (const client of skillClients) {
     put(path.join(home, client, 'skills/obsolete/notes.md'), 'User notes\n');
     put(path.join(home, client, 'skills/obsolete/guide.md'), 'Locally edited guide\n');
   }
@@ -65,12 +68,12 @@ test('sync removes unchanged obsolete skill files and preserves local edits', (t
   assert.notEqual(run('check').status, 0);
   const preview = run('sync', ['--dry-run']);
   ok(preview);
-  assert.match(preview.stdout.trim().split('\n').at(-1), /removed=4/);
-  for (const client of ['.agents', '.claude']) assert.ok(fs.existsSync(path.join(home, client, 'skills/obsolete/SKILL.md')));
+  assert.match(preview.stdout.trim().split('\n').at(-1), /removed=6/);
+  for (const client of skillClients) assert.ok(fs.existsSync(path.join(home, client, 'skills/obsolete/SKILL.md')));
   const result = run('sync');
   ok(result);
-  assert.match(result.stdout, /preserved=2/);
-  for (const client of ['.agents', '.claude']) {
+  assert.match(result.stdout, /preserved=3/);
+  for (const client of skillClients) {
     assert.ok(!fs.existsSync(path.join(home, client, 'skills/obsolete/SKILL.md')));
     assert.ok(!fs.existsSync(path.join(home, client, 'skills/retained/removed.md')));
     assert.equal(fs.readFileSync(path.join(home, client, 'skills/obsolete/guide.md'), 'utf8'), 'Locally edited guide\n');
@@ -141,7 +144,7 @@ test('user cleanup handles the original portable-skill ownership keys', (t) => {
   ok(run('init'));
   fs.rmSync(path.join(repo, 'skills/fullstack-typescript-quality'), { recursive: true });
   ok(run('sync'));
-  for (const client of ['.agents', '.claude']) assert.ok(!fs.existsSync(path.join(home, client, 'skills/fullstack-typescript-quality/SKILL.md')));
+  for (const client of ['.agents', '.claude', '.gemini/config/plugins/agent-config']) assert.ok(!fs.existsSync(path.join(home, client, 'skills/fullstack-typescript-quality/SKILL.md')));
   ok(run('check'));
 });
 

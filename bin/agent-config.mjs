@@ -17,6 +17,7 @@ const positional = [];
 let projectArgument;
 let userScope = false;
 let dryRun = false;
+let updatePlugins = false;
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
   if (arg === '--project') {
@@ -33,6 +34,8 @@ for (let index = 0; index < args.length; index += 1) {
     index += 1;
   } else if (arg === '--dry-run') {
     dryRun = true;
+  } else if (arg === '--update') {
+    updatePlugins = true;
   } else if (arg === '--user') {
     if (userScope) {
       console.error(`--user may only be provided once.\n${usage}`);
@@ -60,6 +63,10 @@ const command = positional[0] ?? 'help';
 const projectRoot = path.resolve(projectArgument ?? process.cwd());
 if (dryRun && (!userScope || !['init', 'sync'].includes(command))) {
   console.error('--dry-run requires init or sync --user');
+  process.exit(1);
+}
+if (updatePlugins && (!userScope || !['init', 'sync'].includes(command))) {
+  console.error('--update requires init or sync --user');
   process.exit(1);
 }
 
@@ -207,19 +214,27 @@ const skillModels = loadModels({
 });
 // Routing resolves every harness to this copy, so Claude Code's models have to be named
 // here too. The .claude/skills copy stays the Claude-only text for native discovery.
-const sharedSkillHarnesses = ['claude', 'codex', 'cursor'];
+const sharedSkillHarnesses = ['claude', 'codex', 'cursor', 'antigravity', 'opencode'];
 const renderSkill = (source, harnesses) => renderModels(read(source), harnesses, skillModels);
+const isInsideDirectory = (parent, child) => {
+  const rel = path.relative(parent, child);
+  return !path.isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${path.sep}`);
+};
 const configuredCodexHome = process.env.CODEX_HOME
   ? path.resolve(process.env.CODEX_HOME)
   : path.join(userHome, '.codex');
+const configuredOpencodeHome = process.env.OPENCODE_CONFIG_DIR
+  ? path.resolve(process.env.OPENCODE_CONFIG_DIR)
+  : process.env.XDG_CONFIG_HOME && path.isAbsolute(process.env.XDG_CONFIG_HOME)
+    ? path.join(path.resolve(process.env.XDG_CONFIG_HOME), 'opencode')
+    : path.join(userHome, '.config', 'opencode');
 const userFiles = createFileOperations(userHome, 'user home');
-const codexHomeRelative = path.relative(userHome, configuredCodexHome);
-const codexHomeIsInsideUserHome = !path.isAbsolute(codexHomeRelative)
-  && codexHomeRelative !== '..'
-  && !codexHomeRelative.startsWith(`..${path.sep}`);
-const codexFiles = codexHomeIsInsideUserHome
+const codexFiles = isInsideDirectory(userHome, configuredCodexHome)
   ? userFiles
   : createFileOperations(configuredCodexHome, 'Codex home');
+const opencodeFiles = isInsideDirectory(userHome, configuredOpencodeHome)
+  ? userFiles
+  : createFileOperations(configuredOpencodeHome, 'OpenCode config');
 // Codex keeps a managed block in ~/.codex/AGENTS.md. The same shared-policy body is
 // also written to ~/.agents/AGENTS.md so ~/.agents/... pointers resolve. Packs and
 // skills are standalone files under ~/.agents/.
@@ -386,13 +401,17 @@ const cursorBridgePolicy = 'Read and follow the repository `AGENTS.md`.\n\nUse `
 const cursorBridgeFile = target('.cursor', 'rules', '00-agent-config.mdc');
 
 const userPolicyFile = path.join(configuredCodexHome, 'AGENTS.md');
+const opencodeUserPolicyFile = path.join(configuredOpencodeHome, 'AGENTS.md');
 const userAgentsFile = path.join(userHome, '.agents', 'AGENTS.md');
 const claudeUserFile = path.join(userHome, '.claude', 'CLAUDE.md');
 const cursorPluginDirectory = path.join(userHome, '.cursor', 'plugins', 'local', 'agent-config');
 const cursorPluginManifest = path.join(cursorPluginDirectory, '.cursor-plugin', 'plugin.json');
 const cursorUserRule = path.join(cursorPluginDirectory, 'rules', '00-agent-config.mdc');
+const antigravityPluginDirectory = path.join(userHome, '.gemini', 'config', 'plugins', 'agent-config');
+const antigravityPluginManifest = path.join(antigravityPluginDirectory, 'plugin.json');
+const antigravityUserRule = path.join(antigravityPluginDirectory, 'rules', 'AGENTS.md');
 const userLockFile = path.join(userHome, '.agent-config', 'agent-config.lock.json');
-const userPolicyIntro = 'This managed block is the portable personal baseline shared by Codex, Claude Code, and Cursor. Repository-specific instructions take precedence when they conflict.';
+const userPolicyIntro = 'This managed block is the portable personal baseline shared by Codex, Claude Code, Cursor, Antigravity, and OpenCode. Repository-specific instructions take precedence when they conflict.';
 const claudeUserBridge = `@${userAgentsFile}\n\nRepository-specific instructions take precedence over this personal baseline.`;
 const cursorUserRuleContents = `---
 description: Load the personal cross-harness agent policy.
@@ -402,6 +421,7 @@ alwaysApply: true
 Before doing any work, read and follow \`~/.agents/AGENTS.md\`.
 
 Repository-specific instructions take precedence when they conflict. If the file cannot be read, report that before continuing.`;
+const antigravityUserRuleContents = 'Before doing any work, read and follow `~/.agents/AGENTS.md`.\n\nRepository-specific instructions take precedence when they conflict. If the file cannot be read, report that before continuing.\n';
 const cursorPluginManifestContents = `${JSON.stringify({
   name: 'agent-config',
   version: '1.0.0',
@@ -411,6 +431,8 @@ const userStandaloneFiles = [
   ...(userScope ? discoverAgents(sourceRoot, userHome) : []),
   { key: 'cursor:plugin-manifest', destination: cursorPluginManifest, contents: cursorPluginManifestContents },
   { key: 'cursor:user-rule', destination: cursorUserRule, contents: cursorUserRuleContents },
+  { key: 'antigravity:plugin-manifest', destination: antigravityPluginManifest, contents: cursorPluginManifestContents },
+  { key: 'antigravity:user-rule', destination: antigravityUserRule, contents: antigravityUserRuleContents },
   { key: 'agents:AGENTS.md', destination: userAgentsFile, contents: sharedPolicy },
   ...policyPacks.map(({ name, source }) => ({
     key: `policy:${name}`,
@@ -431,6 +453,11 @@ const userStandaloneFiles = [
         : `claude:skill:${name}:${file}`,
       destination: path.join(userHome, '.claude', 'skills', name, file),
       contents: renderSkill(source, ['claude'])
+    },
+    {
+      key: `antigravity:skill:${name}:${file}`,
+      destination: path.join(antigravityPluginDirectory, 'skills', name, file),
+      contents: renderSkill(source, ['antigravity'])
     }
   ])
 ];
@@ -806,8 +833,9 @@ const readUserLock = () => {
 };
 
 const userOperationFor = (file) => {
-  const relative = path.relative(configuredCodexHome, file);
-  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative) ? codexFiles : userFiles;
+  if (isInsideDirectory(configuredCodexHome, file)) return codexFiles;
+  if (isInsideDirectory(configuredOpencodeHome, file)) return opencodeFiles;
+  return userFiles;
 };
 const userDestinationForKey = (key) => {
   const current = userStandaloneFiles.find((file) => file.key === key);
@@ -819,8 +847,11 @@ const userDestinationForKey = (key) => {
   if (agent && agent[3] === (agent[1] === 'codex' ? 'toml' : 'md')) return path.join(agent[1] === 'codex' ? configuredCodexHome : path.join(userHome, `.${agent[1] ?? 'agents'}`), 'agents', `${agent[2]}.${agent[3]}`);
   const policy = /^policy:([a-z][a-z0-9-]*)$/.exec(key);
   if (policy) return path.join(userHome, '.agents', 'policy', `${policy[1]}.md`);
-  const skill = /^(claude:)?skill:([a-z][a-z0-9-]*):([a-zA-Z0-9_./-]+)$/.exec(key);
-  if (skill && skill[3].split('/').every((part) => part && part !== '.' && part !== '..')) return path.join(userHome, skill[1] ? '.claude' : '.agents', 'skills', skill[2], skill[3]);
+  const skill = /^(claude:|antigravity:)?skill:([a-z][a-z0-9-]*):([a-zA-Z0-9_./-]+)$/.exec(key);
+  if (skill && skill[3].split('/').every((part) => part && part !== '.' && part !== '..')) {
+    if (skill[1] === 'antigravity:') return path.join(antigravityPluginDirectory, 'skills', skill[2], skill[3]);
+    return path.join(userHome, skill[1] ? '.claude' : '.agents', 'skills', skill[2], skill[3]);
+  }
   throw new Error(`Invalid managed ownership key: ${key}`);
 };
 const planUser = () => {
@@ -842,6 +873,7 @@ const planUser = () => {
     userOperationFor(file).assertSafe(file);
   };
   if (configuredCodexHome === path.parse(configuredCodexHome).root || configuredCodexHome === userHome || (process.env.CODEX_HOME && !path.isAbsolute(process.env.CODEX_HOME))) throw new Error('CODEX_HOME must be an absolute dedicated configuration directory');
+  if (configuredOpencodeHome === path.parse(configuredOpencodeHome).root || configuredOpencodeHome === userHome || (process.env.OPENCODE_CONFIG_DIR && !path.isAbsolute(process.env.OPENCODE_CONFIG_DIR))) throw new Error('OPENCODE_CONFIG_DIR must be an absolute dedicated configuration directory');
   inspectPath(userLockFile);
   const previous = readUserLock();
   const trustedV2 = previous?.version === 2
@@ -877,9 +909,11 @@ const planUser = () => {
     if (existing.includes(start) || existing.includes(end)) throw new Error(`Invalid managed block: ${file}`);
     add(file, `${existing.trimEnd()}\n\n${marker(name, contents)}`);
   };
+  if (opencodeUserPolicyFile.toLowerCase() === userPolicyFile.toLowerCase()) throw new Error(`Duplicate destination: ${opencodeUserPolicyFile}`);
   block(userPolicyFile, 'user-policy', `${userPolicyIntro}\n\n${userPolicy}`, '# Personal agent instructions\n\n');
+  block(opencodeUserPolicyFile, 'user-policy', `${userPolicyIntro}\n\n${userPolicy}`, '# Personal agent instructions\n\n');
   block(claudeUserFile, 'claude-user-bridge', claudeUserBridge, '# Claude Code personal instructions\n\n');
-  const destinations = new Set([userPolicyFile.toLowerCase(), claudeUserFile.toLowerCase(), userLockFile.toLowerCase()]);
+  const destinations = new Set([userPolicyFile.toLowerCase(), opencodeUserPolicyFile.toLowerCase(), claudeUserFile.toLowerCase(), userLockFile.toLowerCase()]);
   for (const { key, destination, contents } of userStandaloneFiles) {
     if (destinations.has(destination.toLowerCase())) throw new Error(`Duplicate destination: ${destination}`);
     destinations.add(destination.toLowerCase());
@@ -895,7 +929,7 @@ const planUser = () => {
     const before = read(destination);
     const isAgent = /^(?:(codex|claude|cursor):)?agent:/.test(key);
     const isPolicy = /^policy:[a-z][a-z0-9-]*$/.test(key);
-    const isSkill = /^(claude:)?skill:/.test(key) || key === 'portable-skill' || key === 'claude:portable-skill';
+    const isSkill = /^(claude:|antigravity:)?skill:/.test(key) || key === 'portable-skill' || key === 'claude:portable-skill';
     const hashMatches = previous.version === 2 && sha256(before) === previous.hashes[key];
     const removable = hashMatches && (isSkill || isPolicy || isAgent);
     actions.push({ destination, before, contents: removable ? null : before, action: removable ? 'removed' : 'preserved' });
@@ -943,7 +977,7 @@ const showUserActions = (actions, preview = false) => {
   console.log(['created', 'updated', 'removed', 'unchanged', 'preserved'].map((action) => `${action}=${actions.filter((item) => item.action === action).length}`).join(' '));
 };
 const runExternalCommand = (command, args) => {
-  const result = spawnSync(command, args, { encoding: 'utf8', env: process.env });
+  const result = spawnSync(command, args, { encoding: 'utf8', env: process.env, stdio: ['ignore', 'pipe', 'pipe'] });
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error(`${command} ${args.join(' ')} failed:\n${result.stderr || result.stdout || `exit ${result.status}`}`);
@@ -958,10 +992,10 @@ const installUser = () => {
     else if (action === 'removed') operations.remove(destination);
   }
   showUserActions(actions, dryRun);
-  for (const line of installExternalPlugins({ userHome, dryRun, run: runExternalCommand })) console.log(line);
+  for (const line of installExternalPlugins({ userHome, opencodeConfigDir: configuredOpencodeHome, dryRun, update: updatePlugins, run: runExternalCommand })) console.log(line);
 };
 const statusUser = () => {
-  console.log(`User home: ${userHome}\nCodex home: ${configuredCodexHome}`);
+  console.log(`User home: ${userHome}\nCodex home: ${configuredCodexHome}\nOpenCode config: ${configuredOpencodeHome}`);
   for (const { destination, action } of planUser()) console.log(`${action === 'unchanged' ? 'present' : action} ${displayUserFile(destination)}`);
 };
 const checkUser = () => {

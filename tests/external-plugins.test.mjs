@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   agentsSkill,
+  antigravitySkill,
   claudeSkill,
   commandsFor,
   cursorPluginDestination,
@@ -14,6 +15,7 @@ import {
   externalPlugins,
   formatPlugin,
   installExternalPlugins,
+  opencodeSkill,
   placeInstalledSkills,
   publishCursorLocalPlugin
 } from '../bin/external-plugins.mjs';
@@ -22,10 +24,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cli = path.join(root, 'bin/agent-config.mjs');
 const byId = (id) => externalPlugins.filter((entry) => entry.id === id);
 
-test('external plugins cover each supported harness and leave pstack off Codex', () => {
-  assert.deepEqual(byId('taste-skill').map((entry) => entry.harness), ['claude', 'codex', 'cursor']);
-  assert.equal(byId('emilkowalski-ui')[0].harness, 'cursor,claude,codex');
-  assert.deepEqual(byId('mattpocock-skills').map((entry) => entry.harness), ['claude', 'codex', 'cursor']);
+test('external plugins cover each supported harness and leave pstack off Codex, Antigravity, and OpenCode', () => {
+  assert.deepEqual(byId('taste-skill').map((entry) => entry.harness), ['claude', 'codex', 'cursor,antigravity,opencode']);
+  assert.equal(byId('emilkowalski-ui')[0].harness, 'cursor,claude,codex,antigravity,opencode');
+  assert.deepEqual(byId('mattpocock-skills').map((entry) => entry.harness), ['claude', 'codex', 'cursor,antigravity,opencode']);
   assert.deepEqual(byId('pstack').map((entry) => entry.harness), ['claude', 'cursor']);
   const emil = byId('emilkowalski-ui')[0];
   assert.deepEqual(emil.skills, [
@@ -36,9 +38,14 @@ test('external plugins cover each supported harness and leave pstack off Codex',
     'animation-vocabulary',
     'find-animation-opportunities',
     'improve-animations',
-    'review-animations'
+    'review-animations',
+    'fix-layout-shift',
+    'choreograph',
+    'gestures',
+    'interrupt-ui',
+    'remove-animations'
   ]);
-  assert.equal(byId('taste-skill').find((entry) => entry.harness === 'cursor').skills[0], 'design-taste-frontend');
+  assert.equal(byId('taste-skill').find((entry) => entry.relocate === 'cursor').skills[0], 'design-taste-frontend');
 });
 
 test('plugin commands add a marketplace only when it is missing', () => {
@@ -48,21 +55,32 @@ test('plugin commands add a marketplace only when it is missing', () => {
     ['claude', ['plugin', 'install', 'taste-skill@taste-skill', '--scope', 'user', '-y']]
   ]);
   assert.deepEqual(commandsFor(taste, { marketplaces: ['taste-skill'], plugins: ['taste-skill@taste-skill'] }), []);
+  assert.deepEqual(commandsFor(taste, { marketplaces: ['taste-skill'], plugins: ['taste-skill@taste-skill'] }, { update: true }), [
+    ['claude', ['plugin', 'marketplace', 'update', 'taste-skill']],
+    ['claude', ['plugin', 'update', 'taste-skill@taste-skill', '--scope', 'user', '-y']]
+  ]);
   const codex = byId('pstack').find((entry) => entry.kind === 'plugin');
   assert.equal(codex.harness, 'claude');
   const matt = byId('mattpocock-skills').find((entry) => entry.harness === 'codex');
   assert.deepEqual(commandsFor(matt, { marketplaces: ['mattpocock'], plugins: [] }), [
     ['codex', ['plugin', 'add', 'mattpocock-skills@mattpocock']]
   ]);
+  assert.deepEqual(commandsFor(matt, { marketplaces: ['mattpocock'], plugins: ['mattpocock-skills@mattpocock'] }, { update: true }), [
+    ['codex', ['plugin', 'marketplace', 'upgrade', 'mattpocock']],
+    ['codex', ['plugin', 'add', 'mattpocock-skills@mattpocock']]
+  ]);
 });
 
-test('skill installs request only the missing names', () => {
+test('skill installs request only the missing names unless update is requested', () => {
   const emil = byId('emilkowalski-ui')[0];
   const commands = commandsFor(emil, { missing: ['break-ui'] });
   assert.equal(commands.length, 1);
   assert.deepEqual(commands[0][1].slice(0, 8), ['--yes', 'skills@latest', 'add', 'emilkowalski/skills', '-g', '-a', 'cursor', '-y']);
   assert.ok(commands[0][1].includes('--copy'));
   assert.deepEqual(commands[0][1].filter((arg, index) => commands[0][1][index - 1] === '-s'), ['break-ui']);
+  const updateCommands = commandsFor(emil, { missing: [] }, { update: true });
+  assert.equal(updateCommands.length, 1);
+  assert.deepEqual(updateCommands[0][1].filter((arg, index) => updateCommands[0][1][index - 1] === '-s'), emil.skills);
 });
 
 test('dry-run and the skip switch do not execute plugin commands', () => {
@@ -75,18 +93,27 @@ test('dry-run and the skip switch do not execute plugin commands', () => {
   assert.match(formatPlugin(byId('pstack')[1]), /plugin pstack cursor local pstack/);
 });
 
-test('cursor-only skills leave the shared directory and Emil skills mirror to Claude', () => {
+test('cursor-only skills leave the shared directory and mirror to Antigravity and OpenCode; Emil mirrors to Claude and Antigravity', () => {
   const home = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'agent-config-skill-place-'));
+  const customOpencode = path.join(home, 'custom-opencode');
   fs.mkdirSync(path.join(agentsSkill(home, 'tdd'), 'agents'), { recursive: true });
   fs.writeFileSync(path.join(agentsSkill(home, 'tdd'), 'SKILL.md'), 'tdd\n');
   fs.mkdirSync(agentsSkill(home, 'animate'), { recursive: true });
   fs.writeFileSync(path.join(agentsSkill(home, 'animate'), 'SKILL.md'), 'animate\n');
-  placeInstalledSkills(byId('mattpocock-skills').find((entry) => entry.relocate === 'cursor'), home);
-  placeInstalledSkills(byId('emilkowalski-ui')[0], home);
+  const matt = byId('mattpocock-skills').find((entry) => entry.relocate === 'cursor');
+  const emil = byId('emilkowalski-ui')[0];
+  assert.equal(placeInstalledSkills(matt, home, customOpencode), true);
+  assert.equal(placeInstalledSkills(emil, home, customOpencode), true);
   assert.equal(fs.existsSync(agentsSkill(home, 'tdd')), false);
   assert.equal(fs.readFileSync(path.join(cursorSkill(home, 'tdd'), 'SKILL.md'), 'utf8'), 'tdd\n');
+  assert.equal(fs.readFileSync(path.join(antigravitySkill(home, 'tdd'), 'SKILL.md'), 'utf8'), 'tdd\n');
+  assert.equal(fs.readFileSync(path.join(opencodeSkill(home, 'tdd', customOpencode), 'SKILL.md'), 'utf8'), 'tdd\n');
   assert.equal(fs.readFileSync(path.join(claudeSkill(home, 'animate'), 'SKILL.md'), 'utf8'), 'animate\n');
+  assert.equal(fs.readFileSync(path.join(antigravitySkill(home, 'animate'), 'SKILL.md'), 'utf8'), 'animate\n');
   assert.equal(fs.readFileSync(path.join(agentsSkill(home, 'animate'), 'SKILL.md'), 'utf8'), 'animate\n');
+  assert.equal(fs.existsSync(opencodeSkill(home, 'animate', customOpencode)), false);
+  assert.equal(placeInstalledSkills(matt, home, customOpencode), false);
+  assert.equal(placeInstalledSkills(emil, home, customOpencode), false);
 });
 
 test('cursor local pstack is published from the sparse checkout', () => {

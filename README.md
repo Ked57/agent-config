@@ -1,7 +1,7 @@
 # agent-config
 
 Public, version-controlled source for portable coding-agent configuration shared by
-Cursor, Claude Code, and Codex.
+Cursor, Claude Code, Codex, Antigravity, and OpenCode.
 
 ## What it provides
 
@@ -10,10 +10,10 @@ Cursor, Claude Code, and Codex.
 - One always-installed pack: `routing.md` (tech and skill routing, then the
   coding/non-coding exit). After implementation, shared policy requires the `manual-qa`
   skill when a user-facing UI changed.
-- Conditional TypeScript, React, Vue + PrimeVue, and DDD domain-module policy packs shared across Cursor, Claude Code, and Codex.
+- Conditional TypeScript, React, Vue + PrimeVue, and DDD domain-module policy packs shared across Cursor, Claude Code, Codex, Antigravity, and OpenCode.
 - Portable skills for deterministic full-stack TypeScript quality tooling, hands-on
   verification, and browser automation.
-- A user installer that gives Cursor, Claude Code, and Codex the same personal policy
+- A user installer that gives Cursor, Claude Code, Codex, Antigravity, and OpenCode the same personal policy
   without changing application repositories.
 - An optional workspace installer that detects npm, pnpm, Yarn, or Bun; creates thin
   client bridges and portable skills; and seeds a project-owned verification routing map.
@@ -31,8 +31,10 @@ This creates or updates:
 ```text
 ~/.agents/AGENTS.md                        portable shared policy (byte copy of policy/shared-policy.md)
 ~/.codex/AGENTS.md                         Codex entrypoint (managed block wrapping the same policy)
+~/.config/opencode/AGENTS.md               OpenCode entrypoint (managed block wrapping the same policy)
 ~/.claude/CLAUDE.md                       Claude bridge to ~/.agents/AGENTS.md
 ~/.cursor/plugins/local/agent-config/     Cursor plugin with an always-on bridge rule
+~/.gemini/config/plugins/agent-config/    Antigravity plugin with an always-on bridge rule and portable skills
 ~/.agents/policy/routing.md               task router, read first for every task
 ~/.agents/policy/<tech-pack>.md           typescript, react, vue-primevue, domain-module
 ~/.agents/skills/<portable-skill>/         includes manual-qa
@@ -41,29 +43,31 @@ This creates or updates:
 ```
 
 The user installer writes every `policy/*.md` pack except `policy/shared-policy.md`,
-which becomes `~/.agents/AGENTS.md` (and the managed block in `~/.codex/AGENTS.md`)
-instead of `~/.agents/policy/shared-policy.md`. `README.md`, `adapters/*/README.md`,
+which becomes `~/.agents/AGENTS.md` (and the managed block in `~/.codex/AGENTS.md` and
+`~/.config/opencode/AGENTS.md`) instead of `~/.agents/policy/shared-policy.md`. `README.md`, `adapters/*/README.md`,
 `docs/`, `cloud-agent-install.md`, and this repository's `AGENTS.md` stay in the
 checkout: they are human docs or tooling-repo guidance, not portable agent policy.
 
-The managed block in `~/.codex/AGENTS.md` carries only the shared policy; every pack
-and skill it points at is a real file under `~/.agents/`, so `~/.agents/...` references
-resolve in every harness. Cursor's always-on rule and Claude's user `CLAUDE.md` both
-point at `~/.agents/AGENTS.md`.
+The managed blocks in `~/.codex/AGENTS.md` and `~/.config/opencode/AGENTS.md` carry only
+the shared policy; every pack and skill they point at is a real file under `~/.agents/`,
+so `~/.agents/...` references resolve in every harness. Cursor's always-on rule,
+Antigravity's local plugin rule, and Claude's user `CLAUDE.md` all point at
+`~/.agents/AGENTS.md`.
 
-Existing Codex and Claude instructions outside the managed blocks are preserved.
+Existing Codex, OpenCode, and Claude instructions outside the managed blocks are preserved.
 Standalone generated files are updated only when the user lock proves ownership, and
 the installer refuses to write through symlinked targets. Restart or reload Cursor after
 the first installation so it discovers the local plugin.
 
 ```sh
 node bin/agent-config.mjs sync --user
+node bin/agent-config.mjs sync --user --update
 node bin/agent-config.mjs sync --user --dry-run
 node bin/agent-config.mjs status --user
 node bin/agent-config.mjs check --user
 ```
 
-`sync --user` then installs the external plugins declared in `bin/external-plugins.mjs` on every harness that plugin supports. Taste Skill and Matt Pocock's skills install as Claude Code and Codex marketplace plugins. Their Cursor copies are moved to `~/.cursor/skills` so they do not sit in the shared skill directory next to those plugins. Emil Kowalski's UI skills have no marketplace plugin, so the selected skills install into `~/.agents/skills` for Cursor and Codex and are mirrored to `~/.claude/skills`. pstack installs as a Claude Code plugin and as a local Cursor plugin; it is not installed for Codex. Already-installed plugin ids and skill names are left in place. `sync --user --dry-run` prints the plugin plan and does not contact the marketplaces. Set `AGENT_CONFIG_EXTERNAL_PLUGINS=skip` to update policy files without installing plugins.
+`sync --user` then installs the external plugins declared in `bin/external-plugins.mjs` on every harness that plugin supports. Taste Skill and Matt Pocock's skills install as Claude Code and Codex marketplace plugins. Their Cursor copies are moved to `~/.cursor/skills` and mirrored to `~/.gemini/config/skills` (Antigravity) and `~/.config/opencode/skills` (OpenCode) so they do not sit in the shared skill directory next to those plugins. Emil Kowalski's UI skills have no marketplace plugin, so the selected skills install into `~/.agents/skills` for Cursor, Codex, and OpenCode and are mirrored to `~/.claude/skills` and `~/.gemini/config/skills`. pstack installs as a Claude Code plugin and as a local Cursor plugin; it is not installed as a native plugin for Codex, Antigravity, or OpenCode, though `policy/routing.md` routes `poteto-mode` directly to `~/.cursor/plugins/local/pstack/skills/poteto-mode/SKILL.md` so any harness or orchestrator can read it when asked. Already-installed plugin ids and skill names are left in place; pass `--update` (`sync --user --update`) to refresh marketplaces, plugins, and external skills to upstream `HEAD`. `sync --user --dry-run` prints the plugin plan and does not contact the marketplaces. Set `AGENT_CONFIG_EXTERNAL_PLUGINS=skip` to update policy files without installing plugins.
 
 The dry run previews file diffs and action counts without changing the installation.
 `check --user` detects missing, modified, and obsolete managed files. Sync removes
@@ -162,7 +166,9 @@ still owns them and the files are unchanged. Locally modified leftovers stay in 
 
 Hands-on verification lives in `skills/manual-qa/`. Client discovery details are
 documented in the [Codex](adapters/codex/README.md),
-[Claude Code](adapters/claude/README.md), and [Cursor](adapters/cursor/README.md) adapters.
+[Claude Code](adapters/claude/README.md), [Cursor](adapters/cursor/README.md),
+[Antigravity](adapters/antigravity/README.md), and [OpenCode](adapters/opencode/README.md)
+adapters.
 
 ## Portable skills
 
@@ -170,6 +176,8 @@ The installer copies every `skills/<name>/` directory that contains a `SKILL.md`
 
 - `fullstack-typescript-quality`, which loads `fullstack-typescript-static`,
   `fullstack-typescript-tests`, and `fullstack-typescript-mutation`
+- [`formal-verification`](skills/formal-verification/SKILL.md) for explicit model checking
+  requests and changes covered by existing models. See the [TLA-ts pilot](evals/README.md#optional-tla-ts-pilot).
 - `manual-qa`
 - `mr-screenshots`, which puts before/after screenshots of each visible change in the
   description of an MR/PR that changes user-facing UI (large MRs fold extra shots into
@@ -186,7 +194,21 @@ The installer copies every `skills/<name>/` directory that contains a `SKILL.md`
   [`t3dotgg/tstack` at commit `11e37a7`](https://github.com/t3dotgg/tstack/blob/11e37a7/skills/council/SKILL.md)
   (MIT, `skills/council/LICENSE.txt`)
 - `agent-browser`, the Apache-2.0 discovery stub from
-  [`vercel-labs/agent-browser` at commit `72007a6`](https://github.com/vercel-labs/agent-browser/tree/72007a6788d863611b23bed0b59d0d659c638d8e)
+  [`vercel-labs/agent-browser` at commit `879d395`](https://github.com/vercel-labs/agent-browser/tree/879d3952f593eb90f813c01e6cb7a11a1cc6262a)
+
+### Returning to work and finishing it
+
+| Ask for | What happens |
+| --- | --- |
+| `catch me up` | `catch-up` gives a read-only briefing and recommends CONTINUE, MODERNIZE, REWORK, DROP or DONE. Works before a PR exists. |
+| `modernize this MR` | `modernize` checks whether the design still fits before rebasing and verifying the change. |
+| `take over this thread` | `takeover` checks the handoff against the code and resumes the original task. |
+| `watch this PR` or `babysit CI` | `babysit-pr` watches read-only or repairs the requested scope on GitHub or GitLab. Continuous monitoring requires a compatible watcher. |
+| `wrap it up` | `wrap-up` finishes verification, publishes the PR/MR and babysits it for a human merge. Ask for a draft or skip babysitting if desired. |
+
+Combine requests such as `catch me up and continue` or `council then wrap it up`.
+These five skills adapt [Theo Browne's tstack at `b4260d8`](https://github.com/t3dotgg/tstack/tree/b4260d887cf22bd26617cdf86847138577d46414/skills)
+under MIT, with a `LICENSE.txt` in each directory. `wrap-up` adapts `full-stop`.
 
 The vendored `agent-browser` skill keeps its original files and a `LICENSE.txt`. The
 pinned upstream inventory and normalized-content hashes are recorded in
@@ -202,17 +224,18 @@ A skill names the models its subagents use with placeholders such as
 `{{models.council}}`. The installer fills them in for each harness when it writes the skill:
 
 - `models.json` in this repository holds the defaults, keyed by harness (`claude`,
-  `codex`, `cursor`) and then by role.
+  `codex`, `cursor`, `antigravity`, `opencode`) and then by role.
 - `~/.agent-config/models.json` overrides them for a user install, with the same shape.
   It is never committed, so each person picks their own models. A role it names must
   exist in `models.json`.
 - Project installs use the repository defaults only, because their files are committed.
 
-The `~/.claude/skills` copy gets the Claude Code model. The `~/.agents/skills` copy is
-what routing loads for every harness, so it names each one when they differ (`` `a` in
-Claude Code, `b` in Codex, `c` in Cursor ``). A role with no model for a harness renders
-as `unset`, and the skill stops for that harness unless the prompt names one. Run
-`sync --user` again after changing either file.
+The `~/.claude/skills` and `~/.gemini/config/plugins/agent-config/skills` copies get
+their harness-specific models. The `~/.agents/skills` copy is what routing loads for
+every harness, so it names each one when they differ (`` `a` in Claude Code, `b` in
+Codex, `c` in Cursor, `d` in Antigravity, `e` in OpenCode ``). A role with no model for
+a harness renders as `unset`, and the skill stops for that harness unless the prompt names
+one. Run `sync --user` again after changing either file.
 
 ## Routing and skills
 
@@ -224,7 +247,8 @@ Two layers, each a single source of truth, installed for every user and workspac
   is the only place that exit is stated. UI work also routes to the installed Taste and
   Emil skills: `design-taste-frontend`, `emil-design-eng`, `break-ui`, `animate`,
   `animation-performance`, `animation-vocabulary`, `find-animation-opportunities`,
-  `improve-animations`, and `review-animations`. Their bodies stay with the external
+  `improve-animations`, `review-animations`, `fix-layout-shift`, `choreograph`,
+  `gestures`, `interrupt-ui`, and `remove-animations`. Their bodies stay with the external
   installer in `bin/external-plugins.mjs`.
 - `policy/shared-policy.md` — the completion contract. After implementation, when a
   user-facing UI changed, read and run `manual-qa`. Backend, API, CLI, library, and
@@ -245,6 +269,11 @@ Codex       ~/.codex/AGENTS.md  [user-policy block; same body as ~/.agents/AGENT
             + AGENTS.md [shared-policy block]  (project install)
 Claude Code ~/.claude/CLAUDE.md  (@-imports ~/.agents/AGENTS.md)
             + CLAUDE.md ─► AGENTS.md [shared-policy block]  (project install)
+Antigravity ~/.gemini/config/plugins/agent-config/rules/AGENTS.md  (local plugin)
+            └─► ~/.agents/AGENTS.md
+            + AGENTS.md [shared-policy block]  (project install)
+OpenCode    ~/.config/opencode/AGENTS.md  [user-policy block; same body as ~/.agents/AGENTS.md]
+            + AGENTS.md [shared-policy block]  (project install)
 
             all ─► "Start here" ─► ~/.agents/policy/routing.md
                                     ├─ non-coding ─► answer with routed packs and skills

@@ -1,12 +1,18 @@
 {
   "claude": {
     "implementer": "opus",
-    "council": "latest Sol, latest Fable, latest Grok, Gemini Carbon, latest Opus"
+    "council": "latest Sol, latest Fable, Gemini Neon, latest Opus"
   },
   "codex": {
-    "council": "latest Sol, latest Fable, latest Grok, Gemini Carbon, latest Opus"
+    "council": "latest Sol, latest Fable, Gemini Neon, latest Opus"
   },
   "cursor": {
-    "council": "latest Sol, latest Fable, latest Grok, Gemini Carbon, latest Opus"
+    "council": "latest Sol, latest Fable, Gemini Neon, latest Opus"
+  },
+  "antigravity": {
+    "council": "latest Sol, latest Fable, Gemini Neon, latest Opus"
+  },
+  "opencode": {
+    "council": "latest Sol, latest Fable, Gemini Neon, latest Opus"
   }
 }

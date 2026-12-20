@@ -13,15 +13,21 @@ const canonicalTemporaryDirectory = fs.realpathSync(os.tmpdir());
 const cli = path.join(root, 'bin/agent-config.mjs');
 const keptSkills = [
   'agent-browser',
+  'babysit-pr',
+  'catch-up',
   'council',
   'figma-to-code',
+  'formal-verification',
   'fullstack-typescript-mutation',
   'fullstack-typescript-quality',
   'fullstack-typescript-static',
   'fullstack-typescript-tests',
   'manual-qa',
   'mockup-hillclimb',
-  'mr-screenshots'
+  'modernize',
+  'mr-screenshots',
+  'takeover',
+  'wrap-up'
 ];
 const agentBrowserSkills = ['agent-browser'];
 const agentBrowserLock = JSON.parse(fs.readFileSync(path.join(root, 'skills/agent-browser-skills.lock.json'), 'utf8'));
@@ -38,6 +44,8 @@ const userEnvironment = (home) => {
   // Node's os.homedir() prefers USERPROFILE on Windows and ignores HOME.
   const environment = { ...process.env, HOME: home, USERPROFILE: home, AGENT_CONFIG_EXTERNAL_PLUGINS: 'skip' };
   delete environment.CODEX_HOME;
+  delete environment.OPENCODE_CONFIG_DIR;
+  delete environment.XDG_CONFIG_HOME;
   return environment;
 };
 const runUser = (home, ...args) => execFileSync(process.execPath, [cli, ...args, '--user'], {
@@ -69,13 +77,16 @@ const normalizedContentSha256 = (file) => crypto.createHash('sha256')
   .update(normalizedContent(file))
   .digest('hex');
 
-test('installs one personal policy across Codex, Claude Code, and Cursor', () => {
+test('installs one personal policy across Codex, Claude Code, Cursor, Antigravity, and OpenCode', () => {
   const home = fs.mkdtempSync(path.join(canonicalTemporaryDirectory, 'agent-config-user-'));
   const codexPolicy = path.join(home, '.codex/AGENTS.md');
+  const opencodePolicy = path.join(home, '.config/opencode/AGENTS.md');
   const claudePolicy = path.join(home, '.claude/CLAUDE.md');
   fs.mkdirSync(path.dirname(codexPolicy), { recursive: true });
+  fs.mkdirSync(path.dirname(opencodePolicy), { recursive: true });
   fs.mkdirSync(path.dirname(claudePolicy), { recursive: true });
   fs.writeFileSync(codexPolicy, '# Existing Codex preference\n');
+  fs.writeFileSync(opencodePolicy, '# Existing OpenCode preference\n');
   fs.writeFileSync(claudePolicy, '# Existing Claude preference\n');
 
   runUser(home, 'init');
@@ -104,6 +115,11 @@ test('installs one personal policy across Codex, Claude Code, and Cursor', () =>
   assert.match(fs.readFileSync(path.join(home, '.agents/policy/routing.md'), 'utf8'), /Implemented user-facing UI change \(browser page, component, style, native app screen\) → `manual-qa`/);
   assert.match(fs.readFileSync(path.join(home, '.agents/skills/manual-qa/SKILL.md'), 'utf8'), /Hands-on verification of a running surface/);
 
+  const installedOpencodePolicy = fs.readFileSync(opencodePolicy, 'utf8');
+  assert.match(installedOpencodePolicy, /Existing OpenCode preference/);
+  assert.match(installedOpencodePolicy, /agent-config:begin user-policy/);
+  assert.match(installedOpencodePolicy, /~\/\.agents\/policy\/routing\.md/);
+
   const installedClaudePolicy = fs.readFileSync(claudePolicy, 'utf8');
   assert.match(installedClaudePolicy, /Existing Claude preference/);
   assert.ok(installedClaudePolicy.includes(`@${userAgentsMd}`));
@@ -118,12 +134,25 @@ test('installs one personal policy across Codex, Claude Code, and Cursor', () =>
     }
   );
   assert.match(fs.readFileSync(path.join(cursorPlugin, 'rules/00-agent-config.mdc'), 'utf8'), /~\/\.agents\/AGENTS\.md/);
+
+  const antigravityPlugin = path.join(home, '.gemini/config/plugins/agent-config');
+  assert.deepEqual(
+    JSON.parse(fs.readFileSync(path.join(antigravityPlugin, 'plugin.json'), 'utf8')),
+    {
+      name: 'agent-config',
+      version: '1.0.0',
+      description: 'Personal cross-harness agent policy bridge.'
+    }
+  );
+  assert.match(fs.readFileSync(path.join(antigravityPlugin, 'rules/AGENTS.md'), 'utf8'), /~\/\.agents\/AGENTS\.md/);
+
   const installedRouting = fs.readFileSync(path.join(home, '.agents/policy/routing.md'), 'utf8');
   assert.match(installedRouting, /## 2\. Skill/);
   assert.match(installedRouting, /TypeScript quality-tooling work → `fullstack-typescript-quality`/);
   for (const name of keptSkills) {
-    assertInstalledSkillTree(path.join(home, '.agents/skills'), name, ['claude', 'codex', 'cursor']);
+    assertInstalledSkillTree(path.join(home, '.agents/skills'), name, ['claude', 'codex', 'cursor', 'antigravity', 'opencode']);
     assertInstalledSkillTree(path.join(home, '.claude/skills'), name, ['claude']);
+    assertInstalledSkillTree(path.join(antigravityPlugin, 'skills'), name, ['antigravity']);
   }
 
   assert.doesNotThrow(() => runUser(home, 'check'));
@@ -132,7 +161,45 @@ test('installs one personal policy across Codex, Claude Code, and Cursor', () =>
   runUser(home, 'sync');
   assert.equal(fs.readFileSync(userAgentsMd, 'utf8'), sharedPolicySource);
   assert.match(fs.readFileSync(codexPolicy, 'utf8'), /Existing Codex preference/);
+  assert.match(fs.readFileSync(opencodePolicy, 'utf8'), /Existing OpenCode preference/);
   assert.doesNotThrow(() => runUser(home, 'check'));
+});
+
+test('honours OPENCODE_CONFIG_DIR and XDG_CONFIG_HOME for OpenCode user policy', () => {
+  const home = fs.mkdtempSync(path.join(canonicalTemporaryDirectory, 'agent-config-opencode-home-'));
+  const customOpencode = fs.mkdtempSync(path.join(canonicalTemporaryDirectory, 'agent-config-opencode-dir-'));
+  const xdgHome = fs.mkdtempSync(path.join(canonicalTemporaryDirectory, 'agent-config-xdg-'));
+
+  execFileSync(process.execPath, [cli, 'init', '--user'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...userEnvironment(home), OPENCODE_CONFIG_DIR: customOpencode }
+  });
+  assert.match(fs.readFileSync(path.join(customOpencode, 'AGENTS.md'), 'utf8'), /agent-config:begin user-policy/);
+  assert.equal(fs.existsSync(path.join(home, '.config/opencode/AGENTS.md')), false);
+  execFileSync(process.execPath, [cli, 'check', '--user'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...userEnvironment(home), OPENCODE_CONFIG_DIR: customOpencode }
+  });
+
+  const home2 = fs.mkdtempSync(path.join(canonicalTemporaryDirectory, 'agent-config-opencode-xdg-home-'));
+  execFileSync(process.execPath, [cli, 'init', '--user'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...userEnvironment(home2), XDG_CONFIG_HOME: xdgHome }
+  });
+  assert.match(fs.readFileSync(path.join(xdgHome, 'opencode/AGENTS.md'), 'utf8'), /agent-config:begin user-policy/);
+});
+
+test('preserves colliding Antigravity standalone rule file', () => {
+  const home = fs.mkdtempSync(path.join(canonicalTemporaryDirectory, 'agent-config-agy-collision-'));
+  const rule = path.join(home, '.gemini/config/plugins/agent-config/rules/AGENTS.md');
+  fs.mkdirSync(path.dirname(rule), { recursive: true });
+  fs.writeFileSync(rule, '# My existing Antigravity rule\n');
+
+  assert.throws(() => runUser(home, 'init'));
+  assert.equal(fs.readFileSync(rule, 'utf8'), '# My existing Antigravity rule\n');
 });
 
 test('preserves colliding user-level standalone files', () => {
@@ -217,7 +284,7 @@ test('initialises a Vue TypeScript workspace and preserves project-owned routing
   assert.match(fs.readFileSync(path.join(project, '.agents/policy/routing.md'), 'utf8'), /## 2\. Skill/);
   assert.match(fs.readFileSync(path.join(project, '.agents/policy/routing.md'), 'utf8'), /TypeScript quality-tooling work → `fullstack-typescript-quality`/);
   for (const name of keptSkills) {
-    assertInstalledSkillTree(path.join(project, '.agents/skills'), name, ['claude', 'codex', 'cursor']);
+    assertInstalledSkillTree(path.join(project, '.agents/skills'), name, ['claude', 'codex', 'cursor', 'antigravity', 'opencode']);
   }
   assert.match(fs.readFileSync(path.join(project, '.prettierignore'), 'utf8'), /# agent-config:begin prettier-ignore/);
   assert.match(fs.readFileSync(path.join(project, '.prettierignore'), 'utf8'), /\.agents\//);
@@ -238,6 +305,22 @@ test('initialises a Vue TypeScript workspace and preserves project-owned routing
   assert.throws(() => run(project, 'check'));
   run(project, 'sync');
   run(project, 'check');
+});
+
+test('work lifecycle skills route explicit requests and preserve handoff boundaries', () => {
+  const routing = fs.readFileSync(path.join(root, 'policy/routing.md'), 'utf8');
+  for (const [name, boundary] of [
+    ['catch-up', /Read-only by default/],
+    ['modernize', /--force-with-lease=refs\/heads\/<source>:<recorded-remote-sha>/],
+    ['takeover', /Preserve original commits and authorship/],
+    ['babysit-pr', /Watch or monitor means read-only/],
+    ['wrap-up', /Never merge, enable auto-merge/]
+  ]) {
+    assert.ok(routing.includes('→ `' + name + '`'));
+    const skill = fs.readFileSync(path.join(root, 'skills', name, 'SKILL.md'), 'utf8');
+    assert.ok(skill.startsWith('---\nname: ' + name + '\ndescription: '));
+    assert.match(skill, boundary);
+  }
 });
 
 test('routing and shared policy resolve without role files', () => {
@@ -321,7 +404,7 @@ test('ships only the kept portable skills', () => {
 test('locks the vendored agent-browser discovery skill and license to its upstream commit', () => {
   assert.equal(agentBrowserLock.version, 1);
   assert.equal(agentBrowserLock.source, 'https://github.com/vercel-labs/agent-browser');
-  assert.equal(agentBrowserLock.commit, '72007a6788d863611b23bed0b59d0d659c638d8e');
+  assert.equal(agentBrowserLock.commit, '879d395ebe80cb7f81d4725341d76e478bbc7844');
   assert.equal(agentBrowserLock.license.sourcePath, 'LICENSE');
   assert.equal(agentBrowserLock.license.installedAs, 'LICENSE.txt');
   assert.deepEqual(Object.keys(agentBrowserLock.skills).sort(), agentBrowserSkills);
@@ -365,19 +448,25 @@ test('routing registers every kept skill', () => {
   const skillsSection = routing.split('## 2. Skills')[1].split(/^## /m)[0];
   const skillNames = fs.readdirSync(path.join(root, 'skills'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
-  const externalUiSkills = [
+  const externalSkills = [
     'animation-performance',
     'animation-vocabulary',
     'animate',
     'break-ui',
+    'choreograph',
     'design-taste-frontend',
     'emil-design-eng',
     'find-animation-opportunities',
+    'fix-layout-shift',
+    'gestures',
     'improve-animations',
+    'interrupt-ui',
+    'poteto-mode',
+    'remove-animations',
     'review-animations'
   ];
   const registered = new Set([...skillsSection.matchAll(/`([a-z][a-z0-9-]+)`/g)].map((match) => match[1]));
-  assert.deepEqual([...registered].sort(), [...skillNames, ...externalUiSkills].sort());
+  assert.deepEqual([...registered].sort(), [...skillNames, ...externalSkills].sort());
   for (const name of skillNames) {
     const skill = fs.readFileSync(path.join(root, 'skills', name, 'SKILL.md'), 'utf8');
     const metadataPath = path.join(root, 'skills', name, 'agents/openai.yaml');

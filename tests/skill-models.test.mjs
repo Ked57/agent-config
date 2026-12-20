@@ -23,11 +23,16 @@ function fixture(t) {
   for (const folder of ['bin', 'policy', 'skills']) fs.cpSync(path.join(root, folder), path.join(repo, folder), { recursive: true });
   put(path.join(repo, 'skills/placeholder-skill/SKILL.md'), placeholderSkill);
   put(path.join(repo, 'models.json'), JSON.stringify({ claude: { implementer: 'opus', judge: 'fable', council: 'sol' }, codex: { judge: 'gpt-judge' } }));
-  const run = (...args) => spawnSync(process.execPath, [path.join(repo, 'bin/agent-config.mjs'), ...args], {
-    cwd: repo,
-    env: { ...process.env, HOME: home, USERPROFILE: home, AGENT_CONFIG_EXTERNAL_PLUGINS: 'skip', CODEX_HOME: path.join(home, '.codex') },
-    encoding: 'utf8'
-  });
+  const run = (...args) => {
+    const env = { ...process.env, HOME: home, USERPROFILE: home, AGENT_CONFIG_EXTERNAL_PLUGINS: 'skip', CODEX_HOME: path.join(home, '.codex') };
+    delete env.OPENCODE_CONFIG_DIR;
+    delete env.XDG_CONFIG_HOME;
+    return spawnSync(process.execPath, [path.join(repo, 'bin/agent-config.mjs'), ...args], {
+      cwd: repo,
+      env,
+      encoding: 'utf8'
+    });
+  };
   const installed = (base) => fs.readFileSync(path.join(base, 'placeholder-skill/SKILL.md'), 'utf8');
   return { repo, home, project, run, installed };
 }
@@ -66,7 +71,9 @@ test('the repository declares every role its skills use', () => {
     const file = path.join(root, 'skills', name, 'SKILL.md');
     if (fs.existsSync(file)) renderModels(fs.readFileSync(file, 'utf8'), ['claude'], models);
   }
-  assert.equal(models.models.claude.council, 'latest Sol, latest Fable, latest Grok, Gemini Carbon, latest Opus');
+  assert.equal(models.models.claude.council, 'latest Sol, latest Fable, Gemini Neon, latest Opus');
+  assert.equal(models.models.antigravity.council, 'latest Sol, latest Fable, Gemini Neon, latest Opus');
+  assert.equal(models.models.opencode.council, 'latest Sol, latest Fable, Gemini Neon, latest Opus');
   assert.equal(models.models.claude.implementer, 'opus');
 });
 
@@ -74,16 +81,19 @@ test('user sync fills models per harness, applies the personal override, and re-
   const { home, run, installed } = fixture(t);
   ok(run('sync', '--user'));
   assert.match(installed(path.join(home, '.claude/skills')), /Implementer `opus`, judge `fable`\./);
-  assert.match(installed(path.join(home, '.agents/skills')), /Implementer `opus` in Claude Code, `unset` in Codex, `unset` in Cursor, judge `fable` in Claude Code, `gpt-judge` in Codex, `unset` in Cursor\./);
+  assert.match(installed(path.join(home, '.gemini/config/plugins/agent-config/skills')), /Implementer `unset`, judge `unset`\./);
+  assert.match(installed(path.join(home, '.agents/skills')), /Implementer `opus` in Claude Code, `unset` in Codex, `unset` in Cursor, `unset` in Antigravity, `unset` in OpenCode, judge `fable` in Claude Code, `gpt-judge` in Codex, `unset` in Cursor, `unset` in Antigravity, `unset` in OpenCode\./);
   ok(run('check', '--user'));
 
-  put(path.join(home, '.agent-config/models.json'), JSON.stringify({ claude: { judge: 'sonnet' }, cursor: { judge: 'gpt-judge' } }));
+  put(path.join(home, '.agent-config/models.json'), JSON.stringify({ claude: { judge: 'sonnet' }, cursor: { judge: 'gpt-judge' }, antigravity: { judge: 'neon' } }));
   const drifted = run('check', '--user');
   assert.equal(drifted.status, 1);
   assert.match(drifted.stdout, /updated ~\/\.claude\/skills\/placeholder-skill\/SKILL\.md/);
+  assert.match(drifted.stdout, /updated ~\/\.gemini\/config\/plugins\/agent-config\/skills\/placeholder-skill\/SKILL\.md/);
   ok(run('sync', '--user'));
   assert.match(installed(path.join(home, '.claude/skills')), /Implementer `opus`, judge `sonnet`\./);
-  assert.match(installed(path.join(home, '.agents/skills')), /judge `sonnet` in Claude Code, `gpt-judge` in Codex, `gpt-judge` in Cursor\./);
+  assert.match(installed(path.join(home, '.gemini/config/plugins/agent-config/skills')), /Implementer `unset`, judge `neon`\./);
+  assert.match(installed(path.join(home, '.agents/skills')), /judge `sonnet` in Claude Code, `gpt-judge` in Codex, `gpt-judge` in Cursor, `neon` in Antigravity, `unset` in OpenCode\./);
   ok(run('check', '--user'));
 });
 
