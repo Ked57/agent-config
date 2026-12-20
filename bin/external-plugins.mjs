@@ -69,6 +69,7 @@ const skills = (id, harnesses, agent, source, names, placement) => ({
 
 // One install per harness that publishes this pack. pstack has no Codex, Antigravity, or OpenCode adapter.
 export const externalPlugins = [
+  { id: 'rtk', harness: 'claude,codex,opencode', kind: 'rtk' },
   plugin('taste-skill', 'claude', 'Leonxlnx/taste-skill', 'taste-skill', 'taste-skill@taste-skill'),
   plugin('taste-skill', 'codex', 'Leonxlnx/taste-skill', 'taste-skill', 'taste-skill@taste-skill'),
   skills('taste-skill', ['cursor', 'antigravity', 'opencode'], 'cursor', 'Leonxlnx/taste-skill', ['design-taste-frontend'], { relocate: 'cursor', mirror: ['antigravity', 'opencode'] }),
@@ -87,6 +88,7 @@ export const externalPlugins = [
 ];
 
 export const formatPlugin = (entry) => {
+  if (entry.kind === 'rtk') return `plugin rtk ${entry.harness}`;
   if (entry.kind === 'plugin') return `plugin ${entry.id} ${entry.harness} ${entry.plugin}`;
   if (entry.kind === 'skills') return `plugin ${entry.id} ${entry.harness} skills ${entry.skills.join(',')}`;
   return `plugin ${entry.id} ${entry.harness} local ${entry.directory}`;
@@ -227,6 +229,25 @@ export const publishCursorLocalPlugin = (userHome) => {
   fs.cpSync(source, destination, { recursive: true });
 };
 
+export const configureRtk = (userHome, opencodeConfigDir, run) => {
+  try {
+    run('rtk', ['init', '-g', '--opencode', '--auto-patch', '--no-trust-filters']);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return false;
+  }
+  run('rtk', ['init', '-g', '--codex']);
+  const defaultDir = path.join(userHome, '.config', 'opencode');
+  if (opencodeConfigDir && opencodeConfigDir !== defaultDir) {
+    const destination = path.join(opencodeConfigDir, 'plugins', 'rtk.ts');
+    if (!fs.existsSync(destination)) {
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.copyFileSync(path.join(defaultDir, 'plugins', 'rtk.ts'), destination, fs.constants.COPYFILE_EXCL);
+    }
+  }
+  return true;
+};
+
 export const installExternalPlugins = ({ userHome, opencodeConfigDir, dryRun = false, update = false, env = process.env, run }) => {
   if (env.AGENT_CONFIG_EXTERNAL_PLUGINS === 'skip') return [];
   const lines = [];
@@ -234,6 +255,11 @@ export const installExternalPlugins = ({ userHome, opencodeConfigDir, dryRun = f
     const label = formatPlugin(entry);
     if (dryRun) {
       lines.push(`${update ? 'planned-update' : 'planned'} ${label}`);
+      continue;
+    }
+    if (entry.kind === 'rtk') {
+      const configured = configureRtk(userHome, opencodeConfigDir, run);
+      lines.push(configured ? `configured ${label}` : `skipped ${label} (rtk missing from PATH)`);
       continue;
     }
     const state = pluginState(entry, userHome, run);

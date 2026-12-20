@@ -10,6 +10,7 @@ import {
   antigravitySkill,
   claudeSkill,
   commandsFor,
+  configureRtk,
   cursorPluginDestination,
   cursorSkill,
   externalPlugins,
@@ -135,10 +136,39 @@ test('user dry-run lists plugin installs without writing the cursor plugin', () 
     encoding: 'utf8',
     env
   });
+  assert.match(stdout, /planned plugin rtk claude,codex,opencode/);
   assert.match(stdout, /planned plugin taste-skill claude taste-skill@taste-skill/);
   assert.match(stdout, /planned plugin taste-skill codex taste-skill@taste-skill/);
   assert.match(stdout, /planned plugin pstack claude pstack@cursor-plugins/);
   assert.match(stdout, /planned plugin pstack cursor local pstack/);
   assert.doesNotMatch(stdout, /plugin pstack codex/);
   assert.equal(fs.existsSync(cursorPluginDestination(home)), false);
+});
+
+test('RTK sync reruns both global installers and preserves a custom OpenCode plugin', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-config-rtk-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const custom = path.join(home, 'custom');
+  const plugin = path.join(custom, 'plugins', 'rtk.ts');
+  const source = path.join(home, '.config', 'opencode', 'plugins');
+  fs.mkdirSync(source, { recursive: true });
+  fs.writeFileSync(path.join(source, 'rtk.ts'), 'generated');
+  const calls = [];
+  const run = (command, args) => calls.push([command, ...args]);
+  assert.equal(configureRtk(home, custom, run), true);
+  assert.equal(fs.readFileSync(plugin, 'utf8'), 'generated');
+  fs.writeFileSync(plugin, 'personal');
+  configureRtk(home, custom, run);
+  assert.equal(fs.readFileSync(plugin, 'utf8'), 'personal');
+  const expected = [
+    ['rtk', 'init', '-g', '--opencode', '--auto-patch', '--no-trust-filters'],
+    ['rtk', 'init', '-g', '--codex']
+  ];
+  assert.deepEqual(calls, [...expected, ...expected]);
+});
+
+test('RTK sync skips a missing binary and surfaces setup failures', () => {
+  const missing = Object.assign(new Error('missing'), { code: 'ENOENT' });
+  assert.equal(configureRtk('/unused', undefined, () => { throw missing; }), false);
+  assert.throws(() => configureRtk('/unused', undefined, () => { throw new Error('setup failed'); }), /setup failed/);
 });
