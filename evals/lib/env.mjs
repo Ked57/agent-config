@@ -161,7 +161,7 @@ export function ancestorAgentConfig(directory) {
     const parent = path.dirname(current);
     if (parent === current) return found;
     current = parent;
-    for (const name of ['.claude', 'CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', '.mcp.json']) {
+    for (const name of ['.claude', '.config/opencode', '.opencode', '.agents', 'CLAUDE.md', 'CLAUDE.local.md', 'AGENTS.md', '.mcp.json']) {
       if (fs.existsSync(path.join(current, name))) found.push(path.join(current, name));
     }
   }

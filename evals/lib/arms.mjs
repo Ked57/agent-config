@@ -114,7 +114,7 @@ function applyAdd(repoRoot, src, toggle) {
  * marketplace being added.
  */
 export function liveConfigSnapshot(home = os.homedir()) {
-  const deep = ['.claude/CLAUDE.md', '.claude/settings.json', '.claude/skills', '.claude/agents', '.claude/plugins/installed_plugins.json', '.claude/plugins/known_marketplaces.json', '.agents', '.codex/AGENTS.md', '.codex/config.toml', '.agent-config', '.cursor/agents'];
+  const deep = ['.claude/CLAUDE.md', '.claude/settings.json', '.claude/skills', '.claude/agents', '.claude/plugins/installed_plugins.json', '.claude/plugins/known_marketplaces.json', '.agents', '.config/opencode', '.codex/AGENTS.md', '.codex/config.toml', '.agent-config', '.cursor/agents'];
   const shallow = ['.claude/plugins', '.claude/plugins/marketplaces', '.claude/plugins/cache', '.cursor/plugins', '.cursor/plugins/local', '.cursor/skills', '.codex/plugins', '.codex/skills'];
   const snapshot = {};
   const stamp = (stat) => (stat.isDirectory() ? `dir:${stat.mtimeMs}` : `${stat.size}:${stat.mtimeMs}`);
@@ -174,13 +174,14 @@ const listFiles = (directory) => {
 export function inventory(home) {
   const hashes = {};
   const installed = installedPlugins(home);
-  const roots = ['.agents', '.claude/skills', '.claude/CLAUDE.md', '.claude/settings.json', '.claude/agents', '.claude/commands', ...Object.values(installed).map((plugin) => path.relative(home, plugin.installPath))];
+  const roots = ['.agents', '.claude/skills', '.claude/CLAUDE.md', '.claude/settings.json', '.claude/agents', '.claude/commands', '.config/opencode', ...Object.values(installed).map((plugin) => path.relative(home, plugin.installPath))];
   for (const root of roots) {
     const start = path.join(home, root);
     if (root.startsWith('..') || !fs.existsSync(start)) continue;
     const files = fs.statSync(start).isFile() ? [start] : listFiles(start);
     for (const file of files) {
       const relative = path.relative(home, file).split(path.sep).join('/');
+      if (relative === '.config/opencode/service.json' || relative.startsWith('.config/opencode/log/') || relative.endsWith('.db')) continue;
       // The skills CLI's lock records install times: bookkeeping, not config, and never the same twice.
       if (relative === '.agents/.skill-lock.json') continue;
       const content = fs.readFileSync(file, 'utf8').replaceAll(home, '~');
@@ -188,7 +189,7 @@ export function inventory(home) {
     }
   }
   const policies = Object.keys(hashes).map((file) => /^\.agents\/policy\/([^/]+)\.md$/.exec(file)?.[1]).filter(Boolean).sort();
-  const skills = [...new Set(Object.keys(hashes).map((file) => /^\.claude\/skills\/([^/]+)\//.exec(file)?.[1]).filter(Boolean))].sort();
+  const skills = [...new Set(Object.keys(hashes).map((file) => /^\.(?:agents|claude|config\/opencode)\/skills?\/([^/]+)\//.exec(file)?.[1]).filter(Boolean))].sort();
   const plugins = Object.entries(installed).map(([name, plugin]) => {
     const prefix = `${path.relative(home, plugin.installPath).split(path.sep).join('/')}/`;
     const own = Object.keys(hashes).filter((file) => file.startsWith(prefix)).map((file) => file.slice(prefix.length));
@@ -214,7 +215,7 @@ export function compareInventories(a, b) {
   const watched = new Set();
   for (const file of changedFiles) {
     const policy = /^\.agents\/policy\/([^/]+)\.md$/.exec(file)?.[1];
-    const skill = /^\.(?:agents|claude)\/skills\/([^/]+)\//.exec(file)?.[1];
+    const skill = /^\.(?:agents|claude|config\/opencode)\/skills?\/([^/]+)\//.exec(file)?.[1];
     const plugin = /^\.claude\/plugins\/cache\/[^/]+\/([^/]+)\//.exec(file)?.[1];
     if (policy && policy !== 'routing') watched.add(policy);
     if (skill) watched.add(skill);
@@ -236,7 +237,7 @@ export function filesNamingHome(home) {
  * pstack copy comes along because poteto-agent searches `~/.cursor/plugins/` when its parent gives no
  * SKILL.md path.
  */
-export const RUN_HOME_PATHS = ['.claude', '.agents', '.agent-config', '.cursor/plugins/local'];
+export const RUN_HOME_PATHS = ['.claude', '.agents', '.config/opencode', '.agent-config', '.cursor/plugins/local'];
 
 /**
  * Copies the Claude-relevant part of an arm's template home (`RUN_HOME_PATHS`) to a run's home
@@ -299,7 +300,7 @@ async function removePlugin({ src, home, env, id }) {
  * Bump when the arm build changes in a way the cache key cannot see (what the build does, what it
  * records): every cached arm template is then rebuilt.
  */
-export const ARM_BUILD_VERSION = 1;
+export const ARM_BUILD_VERSION = 2;
 /** Waits before each retry of an arm install that failed on the network (GitHub 429s, DNS, clone timeouts). */
 export const BUILD_RETRY_WAITS_S = [60, 180, 300];
 

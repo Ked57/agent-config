@@ -19,6 +19,8 @@ const EXIT_PROVIDER_STOP = 75;
 const USAGE = `Usage: npm run eval:smoke -- [options]
 
   --ref <ref>          Config to test: WORKTREE (default, uncommitted changes included), a branch or a commit.
+  --provider <name>    Agent provider (default: claude). OpenCode requires --model provider/model.
+  --model <id>         Override the smoke model.
   --only <id,id>       Run only these smoke tasks.
   --update-baseline    Write the results to evals/smoke-baseline.json (review the report first).
   --from <dir>         Report on (or --update-baseline from) a finished smoke dir; no agent runs.
@@ -40,6 +42,8 @@ function parseArgs(argv) {
       return next;
     };
     if (arg === '--help' || arg === '-h') options.help = true;
+    else if (arg === '--provider') options.provider = value();
+    else if (arg === '--model') options.model = value();
     else if (arg === '--ref') options.ref = value();
     else if (arg === '--only') options.only = value().split(',').map((id) => id.trim()).filter(Boolean);
     else if (arg === '--update-baseline') options.updateBaseline = true;
@@ -66,7 +70,7 @@ function runSets({ spec, tasks, dir, options }) {
     const args = resuming
       ? ['--resume', out, '--max-usd', options.maxUsd]
       : ['--single-arm', '--a', options.ref, '--tasks', set, '--only', ids.join(','), '--reps', '1', '--no-judge',
-        '--model', spec.model, '--effort', spec.effort ?? 'medium', '--concurrency', '1', '--max-usd', options.maxUsd,
+        '--provider', spec.provider, '--model', spec.model, '--effort', spec.effort ?? 'medium', '--concurrency', '1', '--max-usd', options.maxUsd,
         '--out', out, '--name', `smoke-${set}`, ...(spec.modes?.[set] ? ['--a-mode', spec.modes[set]] : []), ...(options.reuse ? [] : ['--no-reuse'])];
     console.log(`\n== ${set}: ${ids.join(', ')}`);
     const result = spawnSync(process.execPath, [path.join(EVALS_DIR, 'run.mjs'), ...args], { stdio: 'inherit', cwd: REPO_ROOT });
@@ -106,6 +110,14 @@ function main() {
   const tasks = spec.tasks.filter((task) => !options.only || options.only.includes(task.id));
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const dir = options.from ?? options.resume ?? path.join(EVALS_HOME, `${stamp}-smoke`);
+  const saved = [...new Set(spec.tasks.map((task) => path.join(dir, task.set, 'config.json')))]
+    .filter((file) => fs.existsSync(file)).map(readJson);
+  spec.provider = options.provider ?? saved[0]?.provider ?? 'claude';
+  spec.model = options.model ?? saved[0]?.model ?? spec.model;
+  if (saved.some((config) => config.provider !== spec.provider || config.model !== spec.model)) {
+    throw new Error('Smoke provider and model must match the saved runs');
+  }
+  if (spec.provider === 'opencode' && !spec.model.includes('/')) throw new Error('OpenCode requires --model provider/model');
   if (!options.from) runSets({ spec, tasks, dir, options });
 
   const baseline = fs.existsSync(BASELINE_FILE) ? readJson(BASELINE_FILE) : null;
@@ -113,7 +125,7 @@ function main() {
   const judged = judgeSmoke({ spec: { ...spec, tasks }, baseline, rows });
   const report = renderSmoke(judged);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'SMOKE.md'), `# Smoke ${path.basename(dir)}\n\n${report}\n`);
+  fs.writeFileSync(path.join(dir, 'SMOKE.md'), `# Smoke ${path.basename(dir)} — ${spec.provider} / ${spec.model}\n\n${report}\n`);
   console.log(`\n${report}\n\nReport: ${path.join(dir, 'SMOKE.md')}`);
 
   if (options.updateBaseline) {

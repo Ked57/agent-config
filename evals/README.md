@@ -22,7 +22,17 @@ npm run eval:smoke -- --from ~/agent-config-evals/<dir>           # report again
 npm run eval:smoke -- --update-baseline     # run, then write evals/smoke-baseline.json
 ```
 
-It runs one arm, one rep of each task in [`smoke.json`](smoke.json) on Sonnet 5.5 (`claude-sonnet-5-5`,
+To evaluate a configured OpenCode model, run
+`npm run eval:smoke -- --provider opencode --model strata/nemochonk-ultra --no-reuse`.
+The same provider and model flags work with `npm run eval`. Use a single arm with
+`--no-judge` to avoid calling a separate judge. OpenCode runs standalone in each temporary
+home with the selected provider from the user’s OpenCode configuration. The adapter passes the
+API key via the child environment. It derives component and instruction inventories from files
+in the sandbox because the event stream lacks a native initialization record. Routing scores
+use tool calls. Reported costs come from the provider and can be zero for unpriced models.
+The stored smoke baseline is for Sonnet, so turn and cost warnings can reflect the model change.
+
+By default, smoke runs one arm, one rep of each task in [`smoke.json`](smoke.json) on Sonnet 5.5 (`claude-sonnet-5-5`,
 medium effort), at concurrency 1, with the judge off (a single arm has nothing to compare against). Each
 task set is a normal `npm run eval -- --single-arm` under `~/agent-config-evals/<timestamp>-smoke/<set>/`,
 with the same isolation, arm cache and result reuse; `SMOKE.md` there holds the report.

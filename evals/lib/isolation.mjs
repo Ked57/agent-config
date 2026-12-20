@@ -80,7 +80,8 @@ export function initProblems({ expected, builtins, init, runHome, app, mcpServer
     if (typeof memory === 'string' && !isInside(memory, runHome)) problems.push(`${kind} memory path ${memory} is outside the run home`);
   }
   for (const plugin of init.plugins ?? []) {
-    if (plugin.path && plugin.path !== 'builtin' && !isInside(plugin.path, runHome)) problems.push(`plugin ${plugin.name} loaded from ${plugin.path}, outside the run home`);
+    const pluginPath = plugin.path?.startsWith('~/') ? path.join(runHome, plugin.path.slice(2)) : plugin.path;
+    if (pluginPath && pluginPath !== 'builtin' && !isInside(pluginPath, runHome)) problems.push(`plugin ${plugin.name} loaded from ${plugin.path}, outside the run home`);
   }
   return { problems, notes };
 }
@@ -169,19 +170,21 @@ export function unexplainedComponents({ components, builtins, home, installed, e
     if (builtinSkills.has(skill)) continue;
     const found = skill.includes(':')
       ? inPlugin(skill, (file, name) => isSkillNamed(file, name) || file.endsWith(`/commands/${name}.md`))
-      : findFile(path.join(home, '.claude', 'skills'), (file) => isSkillNamed(file, skill), exists) ?? (exists(path.join(home, '.claude', 'commands', `${skill}.md`)) ? skill : null);
+      : ['.claude/skills', '.agents/skills', '.config/opencode/skills', '.config/opencode/skill'].map((root) => findFile(path.join(home, root), (file) => isSkillNamed(file, skill), exists)).find(Boolean)
+        ?? (['.claude/commands', '.config/opencode/commands', '.config/opencode/command'].some((root) => exists(path.join(home, root, `${skill}.md`))) ? skill : null);
     if (!found) problems.push(`skill ${skill} has no file under the arm home`);
   }
   for (const agent of components.agents) {
     if (builtinAgents.has(agent)) continue;
     const found = agent.includes(':')
       ? inPlugin(agent, (file, name) => file.endsWith(`/agents/${name}.md`))
-      : (exists(path.join(home, '.claude', 'agents', `${agent}.md`)) ? agent : null);
+      : (['.claude/agents', '.config/opencode/agents', '.config/opencode/agent'].some((root) => exists(path.join(home, root, `${agent}.md`))) ? agent : null);
     if (!found) problems.push(`agent ${agent} has no file under the arm home`);
   }
   for (const plugin of components.plugins) {
     if (builtinPlugins.has(plugin.name)) continue;
-    if (!installed[plugin.name] || !plugin.path?.startsWith('~')) problems.push(`plugin ${plugin.name} (${plugin.path}) is not installed under the arm home`);
+    const pluginPath = plugin.path?.startsWith('~/') ? path.join(home, plugin.path.slice(2)) : null;
+    if (!installed[plugin.name] && !(pluginPath && exists(pluginPath))) problems.push(`plugin ${plugin.name} (${plugin.path}) is not installed under the arm home`);
   }
   return problems;
 }

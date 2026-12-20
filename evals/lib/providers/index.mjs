@@ -2,8 +2,9 @@
 // provider implements ask. Adding Codex means adding a module here, not changing the orchestrator.
 import { claudeProvider } from './claude.mjs';
 import { commandProvider } from './command.mjs';
+import { opencodeProvider } from './opencode.mjs';
 
-const agentProviders = { claude: claudeProvider };
+const agentProviders = { claude: claudeProvider, opencode: opencodeProvider };
 
 export function agentProvider(name) {
   const provider = agentProviders[name];
