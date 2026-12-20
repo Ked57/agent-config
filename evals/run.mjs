@@ -197,7 +197,7 @@ function checkIsolation({ arm, builtins, runHome, app, runDir, provider, record,
  * the sandbox. The arm's init event becomes its expectation for every run; every component that is not
  * built in must come from a file under the arm home, and removed plugins must be gone.
  */
-async function probeArms({ provider, sandbox, outDir, armsInfo, armIds }) {
+async function probeArms({ provider, sandbox, outDir, armsInfo, armIds, model }) {
   const probeRoot = path.join(sandbox, 'probe');
   const session = async (name, template, files) => {
     const dir = path.join(probeRoot, name);
@@ -208,7 +208,7 @@ async function probeArms({ provider, sandbox, outDir, armsInfo, armIds }) {
     if (template) prepareRunHome({ template, home, files });
     for (const directory of [home, cwd, tmp]) fs.mkdirSync(directory, { recursive: true });
     const transcriptPath = path.join(dir, 'transcript.jsonl');
-    const text = await provider.probe({ home, cwd, tmp, transcriptPath });
+    const text = await provider.probe({ home, cwd, tmp, transcriptPath, model });
     fs.mkdirSync(path.join(outDir, 'probes'), { recursive: true });
     fs.copyFileSync(transcriptPath, path.join(outDir, 'probes', `${name}.jsonl`));
     const init = initEvent(text);
@@ -223,7 +223,7 @@ async function probeArms({ provider, sandbox, outDir, armsInfo, armIds }) {
     return { dir, home, cwd, init, components: sessionComponents(init, home), instructions: instructions.map((file) => file.split(home).join('~')), problems, costUsd };
   };
   const builtin = await session('builtin', null);
-  if (builtin.problems.length || builtin.instructions.length) throw new Error(`An empty home already loads more than Claude Code's built-ins: ${[...builtin.problems, ...builtin.instructions].join('; ')}`);
+  if (builtin.problems.length || builtin.instructions.length) throw new Error(`An empty home already loads more than ${provider.name}'s built-ins: ${[...builtin.problems, ...builtin.instructions].join('; ')}`);
   armsInfo.builtins = { skills: builtin.components.skills, plugins: builtin.components.plugins, agents: builtin.components.agents, slashCommands: builtin.components.slashCommands, claudeCodeVersion: builtin.init.claude_code_version ?? null };
   removeTree(builtin.dir, sandbox);
   for (const arm of armIds) {
@@ -236,7 +236,7 @@ async function probeArms({ provider, sandbox, outDir, armsInfo, armIds }) {
       ...probe.problems,
       ...unexplainedComponents({ components: probe.components, builtins: armsInfo.builtins, home: probe.home, installed }),
       ...removalLeftovers(probe.components, info.removedPlugins),
-      ...Object.keys(plugins).filter((name) => !loaded.has(name)).map((name) => `installed plugin ${name} did not load`)
+      ...(provider.claudePlugins === false ? [] : Object.keys(plugins).filter((name) => !loaded.has(name)).map((name) => `installed plugin ${name} did not load`))
     ];
     if (problems.length) throw new Error(`Arm ${arm} (${info.ref}) failed its probe: ${problems.join('; ')}`);
     info.expected = probe.components;
@@ -506,7 +506,7 @@ async function main() {
 
   const provider = agentProvider(config.provider);
   if (agentRunsWanted && !raw.dryRun && armIds.some((arm) => !armsInfo[arm].expected)) {
-    await probeArms({ provider, sandbox, outDir, armsInfo, armIds });
+    await probeArms({ provider, sandbox, outDir, armsInfo, armIds, model: config.provider === 'opencode' ? config.model : undefined });
     // A rebuilt arm must load what the original did.
     for (const arm of armIds) {
       const before = armsInfo[arm].previousExpected;
