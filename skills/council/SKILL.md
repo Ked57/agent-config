@@ -90,8 +90,8 @@ Rounds: 2
 
 | Member | Round 1 | Round 2 |
 | --- | --- | --- |
-| GPT Sol | 7/10 | 9/10 |
-| Claude Fable | 8/10 | — |
+| GPT Astra | 7/10 | 9/10 |
+| Claude Opus | 8/10 | — |
 | Gemini Neon | 6/10 | 9/10 |
 ```
 

@@ -75,7 +75,8 @@ After the behaviour pass (`manual-qa`), for each frame at its exact width and in
    compare with the map and the section code. Check gaps between siblings, not only
    absolute positions.
 3. Fix every difference over 1 px and every colour or weight difference, then measure
-   again. Stop when a full pass finds none. The page height and the last element's top
+   what the fix touched. Stop when a full pass finds none, or after three full passes, and
+   list what still differs. The page height and the last element's top
    must match the frame within 1 px; trace a drift to the first pair of siblings whose gap
    differs. Never explain a difference away as rounding or Figma's text boxes.
 4. Resize through widths no frame shows (about 600, 768, 1024, 1280 and 1920 px): the page

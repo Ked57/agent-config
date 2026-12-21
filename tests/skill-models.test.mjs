@@ -71,9 +71,9 @@ test('the repository declares every role its skills use', () => {
     const file = path.join(root, 'skills', name, 'SKILL.md');
     if (fs.existsSync(file)) renderModels(fs.readFileSync(file, 'utf8'), ['claude'], models);
   }
-  assert.equal(models.models.claude.council, 'latest Sol, latest Fable, Gemini Neon, latest Opus');
-  assert.equal(models.models.antigravity.council, 'latest Sol, latest Fable, Gemini Neon, latest Opus');
-  assert.equal(models.models.opencode.council, 'latest Sol, latest Fable, Gemini Neon, latest Opus');
+  assert.equal(models.models.claude.council, 'latest Astra, latest Opus, Gemini Neon');
+  assert.equal(models.models.antigravity.council, 'latest Astra, latest Opus, Gemini Neon');
+  assert.equal(models.models.opencode.council, 'latest Astra, latest Opus, Gemini Neon');
   assert.equal(models.models.claude.implementer, 'opus');
 });
 
