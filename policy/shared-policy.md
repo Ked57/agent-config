@@ -34,11 +34,13 @@ Do not claim a manual check was performed without executing it.
 - Fix failures introduced by the change before moving on.
 - Use existing repository scripts and test conventions; do not invent replacement commands when the repository already defines them.
 - Use `.agents/agent-config.json` to identify the required verification for changed files when the project provides it; otherwise inspect the repository's package/task-runner scripts and run the checks relevant to the change.
-- Run narrow, relevant checks during implementation, then the required project quality gate before completion.
+- Run the checks for what you changed, then the required project quality gate once before completion. Re-run a check only when an edit since its last pass could change the result. Benchmark, or compare old and new behaviour, only when the task needs it.
+- For a bug that is hard to reproduce, or a risky change such as a migration, check as much as you need to.
 - Do not weaken tests, coverage thresholds, lint configuration, type checks, or CI configuration merely to make a change pass.
 - Do not add lint disable comments or suppression-baseline entries, or regenerate a suppression baseline, merely to make a change pass.
 - Do not bypass Git or quality checks unless explicitly authorised.
-- Do not refactor unrelated code unless requested or required to make the requested change safe.
+- Do not refactor unrelated code unless requested or required to make the requested change safe. List other work worth doing in the final report instead of doing it.
+- Check every finding from a reviewer or another agent against the code. Fix the ones that hold and fall within the request. Reject one only with evidence, then carry on and report it with the reason. Approvals the user or a rule requires still apply.
 
 ## Simplicity and anti-slop
 

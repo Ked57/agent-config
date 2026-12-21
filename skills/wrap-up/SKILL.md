@@ -16,7 +16,8 @@ stop before pushing and report it. Leave existing settings alone.
 2. Check drift with `~/.agents/skills/modernize/SKILL.md` and update the
    owned task branch if needed. Run `~/.agents/skills/council/SKILL.md` only
    when explicitly requested. Verify the final result with repository gates
-   and `~/.agents/skills/manual-qa/SKILL.md` for user-facing UI changes.
+   and `~/.agents/skills/manual-qa/SKILL.md` for user-facing UI changes. Reuse
+   results from this task when neither the code nor its base changed since.
 3. Check staged changes for private data and commit only the intended files.
    For an explicitly authorized direct push to the
    default branch, use a normal fast-forward push after verification, confirm
