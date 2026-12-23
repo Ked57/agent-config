@@ -63,8 +63,22 @@ GitLab: upload each file to the project and use the returned `markdown`:
 glab api --method POST projects/:id/uploads --form file=@/abs/path/after-panel.png
 ```
 
-GitHub has no CLI image upload: write the section with the local file paths, and tell the
-user which files to drag into the PR description.
+GitHub: write the whole description to a body file beside the images, starting from the
+current one when the PR exists, because `--body-file` replaces it. Reference each image by
+local path, such as `![after-panel](./after-panel.png)`, and attach it; `gh` swaps the
+reference for the uploaded address. `gh pr create` takes the same flags:
+
+```bash
+gh pr edit 23 --body-file /abs/path/body.md \
+  --attach /abs/path/before-panel.png --attach /abs/path/after-panel.png
+```
+
+Then read the description back (`gh pr view 23 --json body --jq .body`) and compare it with
+the body file: every image has an uploaded address, no local path is left, and the other
+text is unchanged.
+
+Only when `gh` has no `--attach` or the upload fails, write the section with the local file
+paths, and tell the user which files to drag into the PR description.
 
 Put the section in the MR **description**, not a comment, and update it when the visible
 result changes. Write it in the description's language:
