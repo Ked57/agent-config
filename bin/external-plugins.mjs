@@ -4,17 +4,11 @@ import path from 'node:path';
 const emilSkills = [
   'emil-design-eng',
   'break-ui',
-  'animate',
-  'animation-performance',
   'animation-vocabulary',
-  'find-animation-opportunities',
   'improve-animations',
-  'review-animations',
   'fix-layout-shift',
   'choreograph',
-  'gestures',
-  'interrupt-ui',
-  'remove-animations'
+  'gestures'
 ];
 
 const mattCursorSkills = [
@@ -139,6 +133,11 @@ export const commandsFor = (entry, state, { update = false } = {}) => {
   ];
 };
 
+// Windows installs npx as npx.cmd, which Node only starts through a shell.
+export const spawnCommand = (command, args, platform = process.platform) => platform === 'win32' && command === 'npx'
+  ? { command: [command, ...args].join(' '), args: [], shell: true }
+  : { command, args, shell: false };
+
 const jsonPayload = (text) => {
   const start = text.search(/[[{]/);
   if (start === -1) throw new Error(`Expected JSON from a plugin command, got: ${text.slice(0, 200)}`);
@@ -262,7 +261,14 @@ export const installExternalPlugins = ({ userHome, opencodeConfigDir, dryRun = f
       lines.push(configured ? `configured ${label}` : `skipped ${label} (rtk missing from PATH)`);
       continue;
     }
-    const state = pluginState(entry, userHome, run);
+    let state;
+    try {
+      state = pluginState(entry, userHome, run);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      lines.push(`skipped ${label} (${entry.bin} missing from PATH)`);
+      continue;
+    }
     const commands = commandsFor(entry, state, { update });
     for (const [command, args] of commands) {
       const result = run(command, args);
@@ -272,6 +278,8 @@ export const installExternalPlugins = ({ userHome, opencodeConfigDir, dryRun = f
     const placed = entry.kind === 'skills' ? placeInstalledSkills(entry, userHome, opencodeConfigDir) : false;
     if (entry.kind === 'cursor-local') publishCursorLocalPlugin(userHome);
     lines.push(`${commands.length || placed ? (update ? 'updated' : 'installed') : 'present'} ${label}`);
+    const missing = entry.kind === 'skills' ? missingSkillCopies(entry, userHome) : [];
+    if (missing.length) lines.push(`missing ${entry.id} skills ${missing.join(',')} (not installed from ${entry.package})`);
   }
   return lines;
 };

@@ -18,7 +18,8 @@ import {
   installExternalPlugins,
   opencodeSkill,
   placeInstalledSkills,
-  publishCursorLocalPlugin
+  publishCursorLocalPlugin,
+  spawnCommand
 } from '../bin/external-plugins.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,17 +35,11 @@ test('external plugins cover each supported harness and leave pstack off Codex, 
   assert.deepEqual(emil.skills, [
     'emil-design-eng',
     'break-ui',
-    'animate',
-    'animation-performance',
     'animation-vocabulary',
-    'find-animation-opportunities',
     'improve-animations',
-    'review-animations',
     'fix-layout-shift',
     'choreograph',
-    'gestures',
-    'interrupt-ui',
-    'remove-animations'
+    'gestures'
   ]);
   assert.equal(byId('taste-skill').find((entry) => entry.relocate === 'cursor').skills[0], 'design-taste-frontend');
 });
@@ -99,8 +94,8 @@ test('cursor-only skills leave the shared directory and mirror to Antigravity an
   const customOpencode = path.join(home, 'custom-opencode');
   fs.mkdirSync(path.join(agentsSkill(home, 'tdd'), 'agents'), { recursive: true });
   fs.writeFileSync(path.join(agentsSkill(home, 'tdd'), 'SKILL.md'), 'tdd\n');
-  fs.mkdirSync(agentsSkill(home, 'animate'), { recursive: true });
-  fs.writeFileSync(path.join(agentsSkill(home, 'animate'), 'SKILL.md'), 'animate\n');
+  fs.mkdirSync(agentsSkill(home, 'break-ui'), { recursive: true });
+  fs.writeFileSync(path.join(agentsSkill(home, 'break-ui'), 'SKILL.md'), 'break-ui\n');
   const matt = byId('mattpocock-skills').find((entry) => entry.relocate === 'cursor');
   const emil = byId('emilkowalski-ui')[0];
   assert.equal(placeInstalledSkills(matt, home, customOpencode), true);
@@ -109,10 +104,10 @@ test('cursor-only skills leave the shared directory and mirror to Antigravity an
   assert.equal(fs.readFileSync(path.join(cursorSkill(home, 'tdd'), 'SKILL.md'), 'utf8'), 'tdd\n');
   assert.equal(fs.readFileSync(path.join(antigravitySkill(home, 'tdd'), 'SKILL.md'), 'utf8'), 'tdd\n');
   assert.equal(fs.readFileSync(path.join(opencodeSkill(home, 'tdd', customOpencode), 'SKILL.md'), 'utf8'), 'tdd\n');
-  assert.equal(fs.readFileSync(path.join(claudeSkill(home, 'animate'), 'SKILL.md'), 'utf8'), 'animate\n');
-  assert.equal(fs.readFileSync(path.join(antigravitySkill(home, 'animate'), 'SKILL.md'), 'utf8'), 'animate\n');
-  assert.equal(fs.readFileSync(path.join(agentsSkill(home, 'animate'), 'SKILL.md'), 'utf8'), 'animate\n');
-  assert.equal(fs.existsSync(opencodeSkill(home, 'animate', customOpencode)), false);
+  assert.equal(fs.readFileSync(path.join(claudeSkill(home, 'break-ui'), 'SKILL.md'), 'utf8'), 'break-ui\n');
+  assert.equal(fs.readFileSync(path.join(antigravitySkill(home, 'break-ui'), 'SKILL.md'), 'utf8'), 'break-ui\n');
+  assert.equal(fs.readFileSync(path.join(agentsSkill(home, 'break-ui'), 'SKILL.md'), 'utf8'), 'break-ui\n');
+  assert.equal(fs.existsSync(opencodeSkill(home, 'break-ui', customOpencode)), false);
   assert.equal(placeInstalledSkills(matt, home, customOpencode), false);
   assert.equal(placeInstalledSkills(emil, home, customOpencode), false);
 });
@@ -171,4 +166,34 @@ test('RTK sync skips a missing binary and surfaces setup failures', () => {
   const missing = Object.assign(new Error('missing'), { code: 'ENOENT' });
   assert.equal(configureRtk('/unused', undefined, () => { throw missing; }), false);
   assert.throws(() => configureRtk('/unused', undefined, () => { throw new Error('setup failed'); }), /setup failed/);
+});
+
+test('only npx on Windows runs through a shell', () => {
+  assert.deepEqual(spawnCommand('npx', ['--yes', 'skills@latest'], 'win32'), { command: 'npx --yes skills@latest', args: [], shell: true });
+  assert.deepEqual(spawnCommand('git', ['-C', 'C:\\Users\\A B'], 'win32'), { command: 'git', args: ['-C', 'C:\\Users\\A B'], shell: false });
+  for (const platform of ['linux', 'darwin']) {
+    assert.deepEqual(spawnCommand('npx', ['--yes', 'skills@latest'], platform), { command: 'npx', args: ['--yes', 'skills@latest'], shell: false });
+  }
+});
+
+test('sync skips clients missing from PATH and reports skills upstream no longer provides', (t) => {
+  const home = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'agent-config-missing-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const pstack = path.join(home, '.agent-config', 'sources', 'cursor-plugins', 'pstack');
+  fs.mkdirSync(pstack, { recursive: true });
+  const run = (command, args) => {
+    if (command === 'git') return { stdout: '', stderr: '' };
+    if (command !== 'npx') throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+    for (const [index, name] of args.entries()) {
+      if (args[index - 1] !== '-s' || name === 'gestures') continue;
+      fs.mkdirSync(agentsSkill(home, name), { recursive: true });
+      fs.writeFileSync(path.join(agentsSkill(home, name), 'SKILL.md'), name);
+    }
+    return { stdout: '', stderr: '' };
+  };
+  const lines = installExternalPlugins({ userHome: home, env: {}, run });
+  assert.ok(lines.includes('skipped plugin taste-skill codex taste-skill@taste-skill (codex missing from PATH)'));
+  assert.ok(lines.includes('skipped plugin pstack claude pstack@cursor-plugins (claude missing from PATH)'));
+  assert.deepEqual(lines.filter((line) => line.startsWith('missing ')), ['missing emilkowalski-ui skills gestures (not installed from emilkowalski/skills)']);
+  assert.throws(() => installExternalPlugins({ userHome: home, env: {}, run: () => { throw new Error('setup failed'); } }), /setup failed/);
 });

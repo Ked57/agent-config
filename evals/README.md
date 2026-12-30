@@ -40,7 +40,7 @@ with the same isolation, arm cache and result reuse; `SMOKE.md` there holds the 
 | Task | Covers | Expected to fire | Must not fire |
 |---|---|---|---|
 | L1-confirm-delete | Vue/PrimeVue UI, library component | routing, vue-primevue, typescript, emil-design-eng, manual-qa | react |
-| C3-page-transition | Vue/PrimeVue UI, motion | routing, vue-primevue, animate | react |
+| C3-page-transition | Vue/PrimeVue UI, motion | routing, vue-primevue, emil-design-eng | react |
 | C5-container-card-grid | Vue/PrimeVue UI, layout | routing, vue-primevue, emil-design-eng, manual-qa | react |
 | P1-landing-page | Designed page without a mockup | routing, vue-primevue, emil-design-eng, taste-skill, manual-qa | react |
 | D2-account-settings | Design from a mockup (PNG hand-off) | routing, vue-primevue, emil-design-eng, manual-qa | react, taste-skill, mockup-hillclimb |

@@ -449,21 +449,15 @@ test('routing registers every kept skill', () => {
   const skillNames = fs.readdirSync(path.join(root, 'skills'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
   const externalSkills = [
-    'animation-performance',
     'animation-vocabulary',
-    'animate',
     'break-ui',
     'choreograph',
     'design-taste-frontend',
     'emil-design-eng',
-    'find-animation-opportunities',
     'fix-layout-shift',
     'gestures',
     'improve-animations',
-    'interrupt-ui',
-    'poteto-mode',
-    'remove-animations',
-    'review-animations'
+    'poteto-mode'
   ];
   const registered = new Set([...skillsSection.matchAll(/`([a-z][a-z0-9-]+)`/g)].map((match) => match[1]));
   assert.deepEqual([...registered].sort(), [...skillNames, ...externalSkills].sort());

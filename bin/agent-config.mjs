@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { discoverAgents } from './native-agents.mjs';
-import { installExternalPlugins } from './external-plugins.mjs';
+import { installExternalPlugins, spawnCommand } from './external-plugins.mjs';
 import { loadModels, renderModels } from './skill-models.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -977,7 +977,8 @@ const showUserActions = (actions, preview = false) => {
   console.log(['created', 'updated', 'removed', 'unchanged', 'preserved'].map((action) => `${action}=${actions.filter((item) => item.action === action).length}`).join(' '));
 };
 const runExternalCommand = (command, args) => {
-  const result = spawnSync(command, args, { encoding: 'utf8', env: process.env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const invocation = spawnCommand(command, args);
+  const result = spawnSync(invocation.command, invocation.args, { encoding: 'utf8', env: process.env, shell: invocation.shell, stdio: ['ignore', 'pipe', 'pipe'] });
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error(`${command} ${args.join(' ')} failed:\n${result.stderr || result.stdout || `exit ${result.status}`}`);

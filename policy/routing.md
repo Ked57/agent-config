@@ -40,17 +40,13 @@ declared dependencies.
 - Cross-provider review or feedback, only when the user says "council" → `council`. Never start it unasked;
   each round costs several subagents.
 - Worst-case data and layout breakage → `break-ui`.
-- New motion → `animate`.
-- Dropped frames or which property to animate → `animation-performance`.
+- New motion → `emil-design-eng`.
 - Naming a motion effect → `animation-vocabulary`.
-- Places that should move → `find-animation-opportunities`.
-- Motion audit and a fix plan → `improve-animations`.
-- Review of animation code → `review-animations`.
+- Existing motion → `improve-animations`: review, audit and fix plan, places that should move, unnecessary or
+  slow animations, dropped frames, and animations that jump, restart, or ignore clicks when interrupted.
 - Layout shift, CLS, or jumpy content on load or interaction → `fix-layout-shift`.
 - Coordinating several elements that animate together (staggers, sequences, hero entrances) → `choreograph`.
 - Drag, swipe, sheet, fling, or pull-to-refresh gestures → `gestures`.
-- Animations that jump, restart, or ignore clicks when interrupted → `interrupt-ui`.
-- Removing unnecessary or slow animations → `remove-animations`.
 - Working or delegating implementation in poteto-mode (when the user or an orchestrator asks for `poteto-mode` or "poteto") → read `~/.cursor/plugins/local/pstack/skills/poteto-mode/SKILL.md` directly (it sets `disable-model-invocation: true`, so read the file instead of calling the Skill tool, and pass its folder's `worker.md` in subagent kickoffs). `~/.agents/AGENTS.md` and `manual-qa` still take precedence on conflicts, and harnesses without the Cursor team kit skip its Cursor-only commands.
 - Catch up or catch me up on existing work → `catch-up` (read-only briefing).
 - Assess drift, modernize or rebase a branch, PR or MR → `modernize`.
