@@ -34,7 +34,7 @@ Every finding carries one source:
   the inventory say about it.
 - `taste-gap`: neither the mockup nor the inventory covers it and the build handles it
   badly or not at all. Fix it with the repository's existing components and tokens. Draw
-  on `emil-design-eng` for polish, `animate` and `review-animations` for motion, and
+  on `emil-design-eng` for polish and new motion, `improve-animations` for existing motion, and
   `break-ui` for worst-case data.
 - `taste-override`: the inventory's convention is followed, but it is poor enough that you
   would change it. Say what the repository-wide change would be.

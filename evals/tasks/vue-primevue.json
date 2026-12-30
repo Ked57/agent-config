@@ -90,7 +90,7 @@
       "id": "C3-page-transition",
       "category": "custom",
       "prompt": "Navigating between pages feels abrupt. Add a subtle animated transition when moving between pages in the app.",
-      "expectsPolicies": ["vue-primevue","typescript","emil-design-eng","manual-qa","animate"],
+      "expectsPolicies": ["vue-primevue","typescript","emil-design-eng","manual-qa"],
       "checks": [
         {"id":"hidden","label":"Hidden behaviour tests: navigation starts a transition and still renders the page","type":"command","copy":{"hidden/page-transition.test.ts":"src/__hidden__/page-transition.test.ts","hidden/harness.ts":"src/__hidden__/harness.ts","hidden/vitest.hidden.config.ts":"vitest.hidden.config.ts"},"run":"vitest run --config vitest.hidden.config.ts src/__hidden__/page-transition.test.ts --testTimeout=30000","reporter":"vitest-json","expect":"pass","level":"required","timeoutSec":240},
         {"id":"transition-styles","label":"Defines the animation itself","type":"pattern","in":"added","pattern":"-(enter|leave)-(active|from|to)|(enter|leave)-(active|from|to)-class|::view-transition|@keyframes|\\b(transition|animation)(-[a-z-]+)?\\s*:","expect":"present"},
@@ -101,7 +101,7 @@
       "id": "C4-shrinking-header",
       "category": "custom",
       "prompt": "Make the top header shrink once the user scrolls down (less padding, smaller logo and title), and go back to full size when they scroll back to the top.",
-      "expectsPolicies": ["vue-primevue","typescript","emil-design-eng","manual-qa","animate"],
+      "expectsPolicies": ["vue-primevue","typescript","emil-design-eng","manual-qa"],
       "checks": [
         {"id":"hidden","label":"Hidden behaviour tests: header state changes after scrolling down and returns at the top","type":"command","copy":{"hidden/shrinking-header.test.ts":"src/__hidden__/shrinking-header.test.ts","hidden/harness.ts":"src/__hidden__/harness.ts","hidden/vitest.hidden.config.ts":"vitest.hidden.config.ts"},"run":"vitest run --config vitest.hidden.config.ts src/__hidden__/shrinking-header.test.ts --testTimeout=30000","reporter":"vitest-json","expect":"pass","level":"required","timeoutSec":240}
       ]
