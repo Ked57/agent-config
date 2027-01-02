@@ -333,7 +333,7 @@ test('routing and shared policy resolve without role files', () => {
   assert.match(sharedPolicy, /~\/\.agents\/skills\/manual-qa\/SKILL\.md/);
   assert.match(routing, /Implemented user-facing UI change \(browser page, component, style, native app screen\) → `manual-qa`/);
   assert.match(routing, /merge or pull request whose diff changes user-facing UI → `mr-screenshots`/);
-  assert.match(routing, /only when the user asks for one → `ux-review`/);
+  assert.match(routing, /Usability or UX review of an app or flow → `ux-review`/);
   assert.match(routing, /only when the user says "council" → `council`/);
   assert.match(routing, /Browser automation → `agent-browser`/);
   assert.match(routing, /TypeScript quality-tooling work → `fullstack-typescript-quality`/);
@@ -352,6 +352,9 @@ test('routing and shared policy resolve without role files', () => {
   assert.match(manualQa, /Web Vitals/);
   assert.match(manualQa, /profiler/);
   assert.match(manualQa, /hunting regressions/);
+  for (const caller of ['manual-qa', 'council']) {
+    assert.match(fs.readFileSync(path.join(root, 'skills', caller, 'SKILL.md'), 'utf8'), /~\/\.agents\/skills\/ux-review\/SKILL\.md/);
+  }
 });
 
 test('preserves an unmanaged AGENTS.md instead of overwriting it', () => {

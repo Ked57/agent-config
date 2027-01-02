@@ -1,89 +1,78 @@
 ---
 name: ux-review
 description: >-
-  Walk a running app as its real user and report where people get stuck, misled,
-  or lost, ranked by harm. Use only when the user asks for a usability or UX
-  review or audit, or whether an app or flow is easy to use. Report only; not
-  for verifying a change (manual-qa).
+  Find the real usability problems in a running app by exercising every control and
+  checking what it actually did. Use when reviewing your own UI change, when a council
+  member reviews work with a UI, and when the user asks for a usability or UX review or
+  whether an app or flow is easy to use.
 ---
 
 # UX review
 
-Judge whether people can get their task done, not whether the code works or looks
-refined. Report findings; change no code unless the user asks for fixes.
+Find as many real problems as the running app has: places where a person gets stuck, is
+misled, loses work, or ends with a result they did not want. Coverage is the goal, so there
+is no limit on findings. You work alone; whoever called you combines reviewers.
 
-## 1. Set the frame
+## 1. Set the scope
 
-- **User.** Who uses this, how well they know the domain, and what pressure or device
-  they work with. Take it from the request or the project's docs; ask once if neither
-  says.
-- **Tasks.** Three to five real jobs from start to outcome ("renew a policy"), not
-  screens ("the policy page"). When the request names one flow, review that flow only.
-- **Target.** A running build with realistic data and a test account. Use a local or
-  staging build unless the user names production. Ask before any step that deletes,
-  pays, publishes, or reaches another person.
+- **Your own change, or a diff:** every screen the change touches, each flow that passes
+  through it, and the other screens that show the same data.
+- **A whole app or a named flow:** everything in it.
 
-For browser UI, load `~/.agents/skills/agent-browser/SKILL.md` and follow it. For native
-apps, use the app itself. If the app cannot be run, say so and label the result a review
-of screenshots or code; do not present it as a walkthrough.
+Work out who uses it and what they come to do. Run it with realistic data you may change,
+on your own port, data, and browser session when others review at the same time. Ask before
+an action that reaches a real person, payment, or production record. For browser UI, follow
+`~/.agents/skills/agent-browser/SKILL.md`.
 
-## 2. Walk the tasks
+## 2. List what there is
 
-Start each task where the user would, at the entry point, and navigate through the UI
-rather than by URL. Do what the screen suggests, not what the code says. Capture a
-screenshot at each decision and each surprise, and record every wrong turn and hesitation.
+Visit every screen in scope and write down each control, input, list, figure, message, and
+rule stated in help or settings text. This list is your coverage: every entry gets exercised
+in step 3 or reported as not covered.
 
-On each screen, ask:
+## 3. Exercise every entry
 
-- Can I tell where I am, what this is for, and what to do next?
-- Do labels use the user's words, and does each choice say what follows from it?
-- After I act, do I know whether it worked? Could I believe something false about what
-  happened, what I agreed to, or what I will pay?
-- When I get it wrong, am I told what to fix, is my input kept, and can I undo it?
+Use the UI as its user would. Judge from the screen, and compare **what it said**, **what it
+did**, and **what every other screen now shows**. A success message is a claim to check:
+reopen the record, and reload.
 
-Then repeat where these apply:
+- **Actions.** Do each one. Was the consequence clear before, and the result after? Look for
+  costs, messages to other people, and permanent effects that nobody announced. Repeat it, do
+  it twice, cancel midway, and undo it. Try it on records in each different state.
+- **Inputs.** Save without touching anything, then try empty, malformed, out-of-range, and
+  duplicate values, and the other ways people write the same thing (dates, phone numbers,
+  decimals, currency signs). Is a bad value refused with a reason, or quietly changed? Is
+  typed work kept after an error, Back, closing, or leaving?
+- **Finding things.** Search by each value a row shows, in part and in full. Check each sort,
+  filter, and page against the rows, then whether the state is visible and survives a round
+  trip. Check what a bulk selection really includes.
+- **Figures and text.** Recount totals from the rows behind them. Compare times, amounts,
+  names, and states between screens, and every stated rule with what happens. After editing a
+  record, open older records that show the same value.
+- **Meaning.** Flag codes, icons, colours, defaults, and button pairs that a newcomer could
+  read wrongly, and warnings too small, faint, or far away to be noticed.
+- **Ways of using it.** Repeat the main tasks by keyboard only, at phone width, and across
+  refresh and browser Back.
 
-- **First visit.** Someone with no account history, docs, or internal vocabulary. Look for
-  raw IDs, enum names, and required settings they cannot answer.
-- **Round trip.** Go from A to B, change something, and return to A. It should show the
-  new state, with filters, scroll, and unsaved input intact.
-- **Interruption.** Refresh or leave midway, then come back.
-- **Keyboard and narrow screen.** Complete the main task each way.
+When something looks wrong, look for the same fault elsewhere.
 
-## 3. Rank by harm
+## 4. Confirm
 
-Order findings by how many users meet the problem, how often it goes wrong, and what it
-costs them. A mistake the user does not notice ranks above a similar one they can see,
-because nobody corrects it.
+Reproduce each problem once more from a clean start and keep the evidence. Report it when it
+is real, however small. Leave out missing features nobody was promised, matters of taste, and
+anything you could not reproduce; list a strong suspicion separately as unconfirmed.
 
-- **Blocker:** the task cannot be finished, or ends in a wrong result the user does not
-  notice.
-- **Major:** many users would need help, lose work, or give up.
-- **Minor:** it slows people down, but they recover alone.
+Before finishing, go back over the list from step 2 and exercise what is left.
 
-You are one reviewer, not a user study. State what you observed as fact, and mark what you
-expect users to do as inference. Give usage figures only from data you were given; without
-it, say the reach is an estimate.
+## 5. Report
 
-Before reporting, drop findings that would fit any app, merge those with one cause, and
-drop matters of taste. Hand these to their owners in one line each instead of reviewing
-them: component craft → `emil-design-eng`, extreme data → `break-ui`, jumping layout →
-`fix-layout-shift`, motion → `improve-animations`.
+One entry per problem, worst first: what happens to the user, the steps, what the screen
+showed, and a specific fix. Rank a mistake the user cannot notice above a similar visible one.
+Then list what was not covered and why.
 
-## 4. Report
+- **Reviewing your own change:** fix what the change caused or made worse, re-check it, and
+  report problems that were already there without fixing them.
+- **Otherwise:** report only, and change no code.
 
-Open with the answer: can this user complete these tasks, and what hurts them most? Then
-give each task's outcome (completed, completed with detours, wrong result, or blocked),
-followed by the findings in rank order:
-
-- **What happens to the user**, in plain words. A heuristic's name is not an explanation.
-- **Where and how to reproduce it:** screen, viewport, and steps.
-- **Evidence:** a screenshot or the exact on-screen text.
-- **Fix:** the smallest specific change, with replacement copy written out when wording is
-  the problem. Say so when a fix moves the surprise to another screen.
-
-Close with what worked and should stay, and what you did not cover. Report a short list
-when there is little to find; do not pad it.
-
-Done when every task has an outcome backed by a walkthrough, or a stated reason it could
-not be walked, and every finding has reproduction steps, evidence, and a fix.
+Done when every entry on the list was exercised or is named as not covered, and every
+reported problem was reproduced.

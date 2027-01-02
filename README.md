@@ -187,8 +187,9 @@ The installer copies every `skills/<name>/` directory that contains a `SKILL.md`
 - [`formal-verification`](skills/formal-verification/SKILL.md) for explicit model checking
   requests and changes covered by existing models. See the [TLA-ts pilot](evals/README.md#optional-tla-ts-pilot).
 - `manual-qa`
-- `ux-review`, which runs only when asked: walks real user tasks in the running app and
-  reports usability problems ranked by harm, without changing code
+- `ux-review`, which finds usability problems by exercising every control in the running app
+  and checking the result. `manual-qa` runs it on the implementer's own UI change, `council`
+  members follow it for work with a UI, and it answers direct requests for a UX review
 - `mr-screenshots`, which puts before/after screenshots of each visible change in the
   description of an MR/PR that changes user-facing UI (large MRs fold extra shots into
   collapsed blocks)

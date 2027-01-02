@@ -45,14 +45,21 @@ When the user asked for council, every member gets the same brief:
   goes wrong, why, and a concrete fix; no style or naming unless asked;
 - at most ten findings, most severe first, and for a code review a score out of 10.
 
+When the work has a user-facing UI that can run, also have each member review it in the
+running app by following `~/.agents/skills/ux-review/SKILL.md`. Give each member its own
+address, disposable data, and browser session, and name the changed screens. The ten-finding
+limit does not apply to these findings, and using the app is not an edit. Merge the members'
+lists by problem and keep one that only a single member found: reviewers miss different
+things. If the app cannot run, say that the UI was not reviewed.
+
 ## Rounds
 
 1. **Review.** Start the members in parallel. One full review pass is round 1. Wait for
    every member's reply before your turn ends; a harness running without a user may stop
    work still running when it does.
-2. **Verify.** As each reply arrives, check its findings against the code while the
-   others still run. Do not edit files a member is still reading. Reject findings that do
-   not hold, and keep the reason.
+2. **Verify.** As each reply arrives, check its findings against the code, or in the
+   running app for UI findings, while the others still run. Do not edit files a member is
+   still reading. Reject findings that do not hold, and keep the reason.
 3. **Fix.** Fix the findings that hold and fall within the request. Re-run the relevant
    checks.
 4. **Re-review the delta.** Start a fresh round only for members whose findings you fixed
