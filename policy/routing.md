@@ -22,6 +22,8 @@ declared dependencies.
 - Explicit formal verification or changes to behaviour covered by an existing formal model → `formal-verification`.
 - Implemented user-facing UI change (browser page, component, style, native app screen) → `manual-qa`.
   Not for backend, API, CLI, library, or documentation work unless the user asks for manual QA.
+- Usability or UX review of an app or flow → `ux-review`. `manual-qa` runs it on your own UI change, and
+  `council` members follow it when the work under review has a UI.
 - Opening or updating a merge or pull request whose diff changes user-facing UI → `mr-screenshots`.
   It owns the before/after screenshots in the description; reuse `manual-qa` captures where they fit.
 - Browser automation → `agent-browser`; specialized workflows come from `agent-browser skills get`. `manual-qa` loads this owner for browser UI.

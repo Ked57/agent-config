@@ -37,6 +37,8 @@ to run `npm i -g agent-browser && agent-browser install`.
    Core Web Vitals on the changed journey, a profiler trace when the change is
    performance-sensitive or the page feels slow, and snapshot or screenshot diffs when
    hunting regressions. Commands live in `agent-browser skills get core`.
+   For a UI change, then review your own work: follow `~/.agents/skills/ux-review/SKILL.md`
+   on the changed screens and the flows through them.
 4. **Record.** Capture exact actions, expected and actual results, and evidence:
    screenshots, URLs, sanitized request/response excerpts, or console output. Reproduce
    failures where safe, distinguishing product defects from environment failures. Protect
